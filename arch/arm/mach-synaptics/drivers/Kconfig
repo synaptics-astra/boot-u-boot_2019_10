@@ -12,4 +12,5 @@ source "arch/arm/mach-synaptics/drivers/tee/Kconfig"
 source "arch/arm/mach-synaptics/drivers/video/Kconfig"
 source "arch/arm/mach-synaptics/drivers/pwm/Kconfig"
 source "arch/arm/mach-synaptics/drivers/regulator/Kconfig"
+source "arch/arm/mach-synaptics/drivers/usbconsole/Kconfig"
 endmenu
