@@ -50,6 +50,12 @@
 #define ROOTFS_A "rootfs_a"
 #define ROOTFS_B "rootfs_b"
 
+enum {
+	FDT_UPDATE_TZ = BIT(0),
+	FDT_UPDATE_BOOTARGS = BIT(1),
+	FDT_UPDATE_OPP = BIT(2),
+};
+
 extern int f_mmc_get_part_index(char *part_name);
 
 static void setup_cma_param(char *bootargs)
@@ -440,9 +446,17 @@ static int setup_opp(void *fdt)
 
 int fdt_update(struct fdt_header *fdt)
 {
-	setup_tz_mem(fdt);
-	setup_bootargs(fdt);
-	setup_opp(fdt);
+	char *s = env_get("skip_fdt_update");
+	int skip = s ? (int)simple_strtol(s, NULL, 16) : 0;
+
+	if (!(skip & FDT_UPDATE_TZ))
+		setup_tz_mem(fdt);
+
+	if (!(skip & FDT_UPDATE_BOOTARGS))
+		setup_bootargs(fdt);
+
+	if (!(skip & FDT_UPDATE_OPP))
+		setup_opp(fdt);
 
 	return 0;
 }
