@@ -177,6 +177,8 @@ struct dwcmshc_sdhci_plat {
 	struct mmc mmc;
 	struct reset_ctl_bulk reset_ctl;
 	u32 sdclkdl_dc;
+	u32 pad_sn;
+	u32 pad_sp;
 	u32 dll_delay_offset;
 	enum mmc_voltage phy_voltage;
 	int fixed_voltage;
@@ -322,6 +324,14 @@ static int dwcmshc_setup_phy_configure(struct sdhci_host *host)
 	val = sdhci_readl(host, gen_setting->reg);
 	val &= ~(gen_setting->mask);
 	val |= gen_setting->setting;
+	if (plat->pad_sp) {
+		val &= ~(0xf << 16);
+		val |= (plat->pad_sp & 0xFF) << 16;
+	}
+	if (plat->pad_sn) {
+		val &= ~(0xf << 20);
+		val |= (plat->pad_sn & 0xFF) << 20;
+	}
 	sdhci_writel(host, val, gen_setting->reg);
 
 	for (i = 0; i < PHY_PAD_SETTING_NUM; i++) {
@@ -581,6 +591,8 @@ static int dwcmshc_probe(struct udevice *dev)
 		plat->fixed_voltage = 1;
 
 	plat->sdclkdl_dc = dev_read_u32_default(dev, "sdclkdl-dc", 127);
+	plat->pad_sn = dev_read_u32_default(dev, "pad_sn", 0);
+	plat->pad_sp = dev_read_u32_default(dev, "pad_sp", 0);
 	plat->dll_delay_offset = dev_read_u32_default(dev, "dll-delay-offset", 300);
 
 	ret = sdhci_setup_cfg(&plat->cfg, host, plat->cfg.f_max, 0);
