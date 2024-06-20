@@ -56,6 +56,13 @@
 			gpio = <&portb 12 GPIO_ACTIVE_HIGH>;
 		};
 	};
+
+	firmware {
+		optee {
+			compatible = "linaro,optee-tz";
+			method = "smc";
+		};
+	};
 };
 
 &sysmgr_pinctrl {

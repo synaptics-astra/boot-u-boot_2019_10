@@ -68,6 +68,13 @@
 			gpios = <&porta 17 GPIO_ACTIVE_HIGH>;
 		};
 	};
+
+	firmware {
+		optee {
+			compatible = "linaro,optee-tz";
+			method = "smc";
+		};
+	};
 };
 
 &pinctrl {
