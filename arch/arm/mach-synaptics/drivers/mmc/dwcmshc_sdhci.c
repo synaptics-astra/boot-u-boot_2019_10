@@ -419,7 +419,7 @@ static int dwcmshc_setup_hs400_phy_dll(struct sdhci_host *host)
 	else
 		delay_step = 5000 / (4 * slvlkdc);
 
-	delay_code = (1400 + plat->dll_delay_offset) / delay_step;
+	delay_code = plat->dll_delay_offset / delay_step;
 	delay_code += 1;
 
 	dwcmshc_setup_phy_delayline(host, delay_code);
@@ -593,7 +593,7 @@ static int dwcmshc_probe(struct udevice *dev)
 	plat->sdclkdl_dc = dev_read_u32_default(dev, "sdclkdl-dc", 127);
 	plat->pad_sn = dev_read_u32_default(dev, "pad_sn", 0);
 	plat->pad_sp = dev_read_u32_default(dev, "pad_sp", 0);
-	plat->dll_delay_offset = dev_read_u32_default(dev, "dll-delay-offset", 300);
+	plat->dll_delay_offset = dev_read_u32_default(dev, "dll-delay-offset", 1000);
 
 	ret = sdhci_setup_cfg(&plat->cfg, host, plat->cfg.f_max, 0);
 	if (ret)
