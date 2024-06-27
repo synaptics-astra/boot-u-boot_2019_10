@@ -144,7 +144,6 @@
 	mmc-hs200-1_8v;
 	mmc-hs400-1_8v;
 	fixed-voltage;
-	sdclkdl-dc = <26>;
 };
 
 &sdhci1 {
@@ -156,7 +155,6 @@
 	sd-uhs-sdr25;
 	sd-uhs-sdr50;
 	sd-uhs-sdr104;
-	sdclkdl-dc = <75>;
 	vmmc-supply = <&sdio_vmmc>;
 };
 
