@@ -25,6 +25,11 @@
 #include <common.h>
 #include <command.h>
 #include "bm_generic.h"
+#ifdef CONFIG_SYNA_SUBOOT
+#include <linux/arm-smccc.h>
+
+#define SYNA_SIP_SMC64_USBLOAD_CONFIG 0xC2000009
+#endif
 
 static int do_bcm_disable_usb(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
@@ -33,19 +38,29 @@ static int do_bcm_disable_usb(cmd_tbl_t *cmdtp, int flag, int argc, char * const
 	return ret;
 }
 
-static u32 request_img_from_bm_by_name(char *image_name, u32 uboot_img_load_addr)
+static u32 request_img_from_usbs_by_name(char *image_name, u32 uboot_img_load_addr)
 {
-	u32 cmdid = BM_CMD_LOAD_USB_IMAGE;
 	u32 arg0, arg1, arg2, arg3;
+#ifdef CONFIG_SYNA_SUBOOT
+	struct arm_smccc_res res;
+#else
+	u32 ret;
+#endif
 
 	arg0 = 0xff;
 	arg1 = uboot_img_load_addr;
 	arg2 = (u32)(u64)&image_name[0];
 	arg3 = strlen(image_name) + 1;
-	debug("load usb image: arg0=0x%x, arg1=0x%x, arg2=0x%x, arg3=0x%x\n",
+	debug("load usbs image: arg0=0x%x, arg1=0x%x, arg2=0x%x, arg3=0x%x\n",
 	      arg0, arg1, arg2, arg3);
-	u32 ret = call_bm_process(BM_STDCALL(cmdid), arg0, arg1, arg2, arg3, 0, 0);
+
+#ifdef CONFIG_SYNA_SUBOOT
+	arm_smccc_smc(SYNA_SIP_SMC64_USBLOAD_CONFIG, arg0, arg1, arg2, arg3, 0, 0, 0, &res);
+	return 0;
+#else
+	ret = call_bm_process(BM_STDCALL(BM_CMD_LOAD_USB_IMAGE), arg0, arg1, arg2, arg3, 0, 0);
 	return ret;
+#endif
 }
 
 static int do_usbload(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
@@ -68,13 +83,13 @@ static int do_usbload(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 	load_addr = simple_strtoull(argv[2], NULL, 16);
 	flush_dcache_all();
 	printf("%s, loading image %s to addr %x.\n", __func__, argv[1], load_addr);
-	ret = request_img_from_bm_by_name(argv[1], load_addr);
+	ret = request_img_from_usbs_by_name(argv[1], load_addr);
 	if (ret != 0) {
 		printf("can not load image from usb.\n");
 		return ret;
 	}
 
-	ret = request_img_from_bm_by_name(image_name, (u32)(u64)buff);
+	ret = request_img_from_usbs_by_name(image_name, (u32)(u64)buff);
 	if (ret != 0) {
 		printf("can not get image size from usb.\n");
 		return ret;
@@ -85,7 +100,7 @@ static int do_usbload(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 	img_size = *(u32 *)buff_addr;
 	while (!img_size && retry_bm) {
 		mdelay(1);
-		ret = request_img_from_bm_by_name(image_name, (u32)(u64)buff);
+		ret = request_img_from_usbs_by_name(image_name, (u32)(u64)buff);
 		if (ret != 0) {
 			printf("can not get image size from usb.\n");
 			return ret;

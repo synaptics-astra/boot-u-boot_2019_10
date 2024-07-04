@@ -10,5 +10,5 @@ config CMD_SYNA_FDT_UPDATE
 
 config CMD_SYNA_USBLOAD
 	bool "Enable loading image from USB slave"
-	depends on SYNA_USB_UBOOT
+	depends on (SYNA_USB_UBOOT || SYNA_SUBOOT)
 endmenu
