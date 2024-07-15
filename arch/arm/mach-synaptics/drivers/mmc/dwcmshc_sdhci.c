@@ -259,8 +259,10 @@ static int dwcmshc_setup_hs400_phy_dll(struct sdhci_host *host)
 
 static int dwcmshc_setup_phy(struct sdhci_host *host)
 {
+	struct dwcmshc_sdhci_plat *plat = dev_get_platdata(host->mmc->dev);
+
 	dwcmshc_setup_phy_datapath(host);
-	dwcmshc_setup_phy_delayline(host, phy_delay[MMC_LEGACY]); /* SD_LEGACY value is the same */
+	dwcmshc_setup_phy_delayline(host, plat->mmc_type == SD_VERSION_SD ? phy_delay[SD_LEGACY] : phy_delay[MMC_LEGACY]);
 	dwcmshc_setup_phy_tuning(host);
 	dwcmshc_setup_phy_configure(host);
 
@@ -314,7 +316,12 @@ static int dwcmshc_sdhci_set_ios_post(struct sdhci_host *host)
 		}
 	}
 
-	if (phy_delay[host->mmc->selected_mode])
+	if (host->mmc->selected_mode == MMC_LEGACY) {
+		dwcmshc_setup_phy_delayline(host, plat->mmc_type == SD_VERSION_SD ? phy_delay[SD_LEGACY] : phy_delay[MMC_LEGACY]);
+		return 0;
+	}
+
+	if (host->mmc->selected_mode < MMC_MODES_END && phy_delay[host->mmc->selected_mode])
 		dwcmshc_setup_phy_delayline(host, phy_delay[host->mmc->selected_mode]);
 
 	return 0;
@@ -447,6 +454,11 @@ static int dwcmshc_probe(struct udevice *dev)
 
 	if (dev_read_bool(dev, "fixed-voltage"))
 		plat->fixed_voltage = 1;
+
+	if (dev_read_bool(dev, "sdhci-sdio"))
+		plat->mmc_type = SD_VERSION_SD;
+	else
+		plat->mmc_type = MMC_VERSION_MMC;
 
 	plat->sdclkdl_dc = dev_read_u32_default(dev, "sdclkdl-dc", 0);
 	plat->pad_sn = dev_read_u32_default(dev, "pad_sn", 0);

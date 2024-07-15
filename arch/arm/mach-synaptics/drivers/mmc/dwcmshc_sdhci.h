@@ -178,6 +178,7 @@ struct dwcmshc_sdhci_plat {
 	struct mmc_config cfg;
 	struct mmc mmc;
 	struct reset_ctl_bulk reset_ctl;
+	u32 mmc_type;
 	u32 sdclkdl_dc;
 	u32 pad_sp;
 	u32 pad_sn;
