@@ -402,4 +402,9 @@
 
 	};
 
+	vpp_fb:vpp_fb {
+		compatible = "syna,vpp-fb";
+		status = "disabled";
+		u-boot,dm-pre-reloc;
+	};
 };

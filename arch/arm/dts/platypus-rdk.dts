@@ -188,3 +188,7 @@
 	status = "okay";
 };
 
+&vpp_fb {
+	resid = <13>;
+	status = "okay";
+};
