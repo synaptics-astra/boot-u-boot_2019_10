@@ -43,18 +43,6 @@
 
 #define IMAGE_TYPE_SM 0x34
 
-int find_chunk(unsigned int id, struct img_header *buff)
-{
-	if (buff->chunk_num < MAX_IMAGE_CHUNK_ENTRY) {
-		for (int i = 0; i < buff->chunk_num; i++) {
-			if (id == buff->chunk[i].id)
-				return i;
-		}
-	}
-
-	return -1;
-}
-
 static int syna_suspend_sm(void)
 {
 	unsigned int reg = 0;

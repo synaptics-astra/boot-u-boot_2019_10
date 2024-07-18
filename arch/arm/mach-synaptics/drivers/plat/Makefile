@@ -28,3 +28,4 @@ obj-$(CONFIG_SYNA_TA) += ta_syna.o
 obj-$(CONFIG_SYNA_TEE) += smc_64.o tee_syna.o
 obj-$(CONFIG_SYNA_SM) += sm.o
 obj-$(CONFIG_SYNA_INCLUDE_SM_FW) += sm_fw.o
+obj-y += genimg.o
