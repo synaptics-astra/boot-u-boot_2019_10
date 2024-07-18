@@ -244,6 +244,21 @@ static void setup_rootfs(char *bootargs)
 	}
 }
 
+#ifdef CONFIG_TARGET_PLATYPUS
+static void setup_fe_bgs(char *bootargs)
+{
+	char fe_bgs_str[18];
+	int fe_bgs = get_fe_bgs();
+
+	if (fe_bgs < 0 || fe_bgs > 0xff) {
+		printf("fe bgs value error\n");
+	} else {
+		sprintf(fe_bgs_str, "sunplus.bgs=0x%x", fe_bgs);
+		strcat(bootargs, fe_bgs_str);
+	}
+}
+#endif
+
 int setup_bootargs(void *fdt)
 {
 	int len = 0;
@@ -267,6 +282,11 @@ int setup_bootargs(void *fdt)
 
 	setup_rootfs(newbootargs);
 	strcat(newbootargs, " ");
+
+#ifdef CONFIG_TARGET_PLATYPUS
+	setup_fe_bgs(newbootargs);
+	strcat(newbootargs, " ");
+#endif
 
 	setup_cma_param(newbootargs);
 	env_set("bootargs", newbootargs);

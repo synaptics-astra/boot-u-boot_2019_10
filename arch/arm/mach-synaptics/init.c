@@ -64,3 +64,12 @@ int get_leakage(void)
 
 	return -1;
 }
+
+int get_fe_bgs(void)
+{
+	if (param2_save != 0xFFFFFFFF)
+		return ((struct bl_boot_arg *)param2_save)->param[0];
+
+	return -1;
+}
+

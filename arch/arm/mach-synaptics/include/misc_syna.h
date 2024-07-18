@@ -28,6 +28,7 @@ enum {
 };
 
 int get_leakage(void);
+int get_fe_bgs(void);
 int get_mmc_boot_dev(void);
 int get_mmc_active_dev(void);
 unsigned int get_max_malloc_size(void);
