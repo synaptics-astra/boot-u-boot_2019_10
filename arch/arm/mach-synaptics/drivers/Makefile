@@ -34,3 +34,6 @@ obj-y += plat/	\
 	spi/		\
 	clk/		\
 	tee/
+
+
+obj-${CONFIG_VIDEO_SYNA} += video/
