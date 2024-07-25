@@ -44,14 +44,19 @@
 #define GZIP_MAGIC_NUMBER		0x8B1F
 #define GUNZIP_BUFFER_SIZE		(4<<20)
 
+struct gpt_ent_part {
+	int part;
+	gpt_entry gpt;
+};
+
 static int curr_device = -1;
 static struct mmc *mmc;
 static int curr_part = -1;
 static int last_start_lba = -1;
 
 static int is_gpt_ready;
-static gpt_header g_gpt_h;
-static gpt_entry g_gpt_e[MAX_GPT_PT_NUM];
+static struct gpt_ent_part g_gpt_e[MAX_GPT_PT_NUM];
+static u32 g_gpt_num;
 
 struct pt_info {
 	__le64 part;
@@ -298,37 +303,51 @@ static int clean_mbr_gpt_table(void)
 	return 0;
 }
 
-static int read_gpt_partition_info(void)
+static int parse_gpt_table(int part, gpt_header *hdr, gpt_entry *entry)
+{
+	u32 i;
+	u32 num;
+	struct uuid	unused;
+
+	num = (MAX_GPT_PT_NUM - g_gpt_num) > hdr->num_partition_entries ? hdr->num_partition_entries : (MAX_GPT_PT_NUM - g_gpt_num);
+
+	memset(&unused, 0, sizeof(unused));
+	for (i = 0; i < num; i++) {
+		if (memcmp(&unused, &entry[i], sizeof(unused)) == 0)
+			continue;
+
+		g_gpt_e[g_gpt_num].part = part;
+		memcpy(&g_gpt_e[g_gpt_num].gpt, &entry[i], sizeof(gpt_entry));
+		g_gpt_num++;
+	}
+
+	return 0;
+}
+
+static int read_part_gpt_partition_info(int part)
 {
 	int ret = -1;
 	void *tmp = NULL;
-	char cmd[256];
+	gpt_header *header = NULL;
 
-	if (is_gpt_ready)
-		return 0;
-
-	ret = emmc_init();
-	if (ret)
-		return -1;
-
-	if (0 != curr_part) {
-		if (emmcburn_switch_part(curr_device, 0))
+	if (part != curr_part) {
+		if (emmcburn_switch_part(curr_device, part))
 			return -1;
-		curr_part = 0;
+		curr_part = part;
 	}
 
 	tmp = malloc_cache_aligned(GPT_LBA_NUM * get_blksize());
-	memset(tmp, 0, (GPT_LBA_NUM * get_blksize()));
 	if (!tmp) {
 		printf("%s:alloc mem fail!!!\n", __func__);
 		return -1;
 	}
+	memset(tmp, 0, (GPT_LBA_NUM * get_blksize()));
 
 	ret = blk_dread(mmc_get_blk_desc(mmc), 0, GPT_LBA_NUM, tmp);
 	if (ret != GPT_LBA_NUM) {
 		printf("Read GPT fail %d!!!\n", ret);
 		free(tmp);
-		return -EIO;
+		return -1;
 	}
 
 	if (is_valid_gpt_buf(mmc_get_blk_desc(mmc), tmp)) {
@@ -337,15 +356,50 @@ static int read_gpt_partition_info(void)
 		return -1;
 	}
 
-	memcpy(&g_gpt_h, tmp + get_blksize(), sizeof(g_gpt_h));
+	header = tmp + get_blksize();
+	parse_gpt_table(part, tmp + get_blksize(), tmp + le64_to_cpu(header->partition_entry_lba) * get_blksize());
 
-	memcpy(&g_gpt_e, tmp + le64_to_cpu(g_gpt_h.partition_entry_lba) * get_blksize(), sizeof(g_gpt_e));
+	return 0;
+}
+
+static int read_all_gpt_partition_info(void)
+{
+	int ret = -1, i = 0;
+	void *tmp = NULL;
+
+	if (is_gpt_ready)
+		return 0;
+
+	ret = emmc_init();
+	if (ret)
+		return -1;
+
+	read_part_gpt_partition_info(0);
+	if (get_mmc_partition_type(get_mmc_active_dev())) {
+		for (i = 0; i < 4; i++)
+			read_part_gpt_partition_info(4 + i);
+	}
 
 	//should be refreshed after gpt is updated
 	is_gpt_ready = 1;
 
 	free(tmp);
 	return 0;
+}
+
+static int get_partition_num(int part, unsigned int index)
+{
+	int i = 0, j = 0;
+
+	for (i = 0; i < g_gpt_num; i++) {
+		if (g_gpt_e[i].part == part) {
+			j++;
+			if (index == j)
+				return i;
+		}
+	}
+
+	return -1;
 }
 
 static void gpt_convert_efi_name_to_char(char *s, efi_char16_t *es, int n)
@@ -365,9 +419,11 @@ static void gpt_convert_efi_name_to_char(char *s, efi_char16_t *es, int n)
 static int get_partition_info(char *pt_name, struct pt_info *pi)
 {
 	unsigned int num = 0;
+	unsigned int index = 0;
 
-	if (read_gpt_partition_info())
+	if (read_all_gpt_partition_info())
 		return -1;
+
 	if (pt_name[0] == 'b') {
 		num = pt_name[1] -  '0';
 		if (num != EMMC_PART_BOOT1 && num != EMMC_PART_BOOT2) {
@@ -378,15 +434,31 @@ static int get_partition_info(char *pt_name, struct pt_info *pi)
 		pi->start_lba = 0;
 		pi->cnt = mmc->capacity_boot / get_blksize();
 		sprintf(pi->partition_name, "boot%lld", pi->part);
-	} else if (pt_name[0] == 's' && pt_name[1] == 'd') {
-		num = simple_strtoull(pt_name + 2, NULL, 10);
-		pi->part = 0;
-		pi->start_lba = g_gpt_e[num - 1].starting_lba;
-		pi->cnt = g_gpt_e[num - 1].ending_lba - g_gpt_e[num - 1].starting_lba + 1;
-		gpt_convert_efi_name_to_char(pi->partition_name, g_gpt_e[num - 1].partition_name, PARTNAME_SZ + 1);
 	} else {
-		printf("Invalid partition name %s!\n", pt_name);
-		return -1;
+		if (pt_name[0] == 's' && pt_name[1] == 'd') {
+			pi->part = 0;
+			index = simple_strtoull(pt_name + 2, NULL, 10);
+		} else if (pt_name[0] == 'g' && pt_name[1] == 'p') {
+			num = pt_name[2] -  '0';
+			if (num < 1 || num > 4) {
+				printf("Only 4 GPPs are available.\n");
+				return -1;
+			}
+			pi->part = 3 + num;
+			index = simple_strtoull(pt_name + 4, NULL, 10);
+		} else {
+			printf("Invalid partition name %s!\n", pt_name);
+			return -1;
+		}
+
+		num = get_partition_num(pi->part, index);
+		if (num < 0) {
+			printf("Didn't find partition %s!\n", pt_name);
+			return -1;
+		}
+		pi->start_lba = g_gpt_e[num].gpt.starting_lba;
+		pi->cnt = g_gpt_e[num].gpt.ending_lba - g_gpt_e[num].gpt.starting_lba + 1;
+		gpt_convert_efi_name_to_char(pi->partition_name, g_gpt_e[num].gpt.partition_name, PARTNAME_SZ + 1);
 	}
 
 	return 0;
