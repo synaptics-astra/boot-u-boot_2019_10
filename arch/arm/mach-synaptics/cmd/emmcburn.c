@@ -755,61 +755,88 @@ static int parse_part_and_gen_gpt(void *buff, unsigned int size)
 	disk_partition_t *partitions = NULL;
 	int partition_num = 0;
 	char guid_str[UUID_STR_LEN + 1];
+	int i = 0, index = 0;
+	int part = -1;
 
 	process_input(buff, size);
 
 	ret = get_line(p_buff, 1, &line, &len);
 	if (ret) {
 		printf("part file is NULL!\n");
-		return -1;
+		goto out;
 	}
 
 	if (len != 4 && strncmp(line, "#GPT", 4) != 0) {
 		printf("don't support part type except GPT!\n");
-		return -1;
+		goto out;
 	}
-
-	ret = clean_mbr_gpt_table();
-	if (ret)
-		return -1;
-
-	p_buff += len + 1;
 
 	partitions = malloc_cache_aligned(MAX_GPT_PT_NUM * sizeof(disk_partition_t));
-	memset(partitions, 0, (MAX_GPT_PT_NUM * sizeof(disk_partition_t)));
 
-	while (get_line(p_buff, 1, &line, &len) == 0) {
-		debug("%s\n", line);
+	for (i = 0; i < 5; i++) {
 		p_buff += len + 1;
-		parse_arg(line, len, &import_argc, import_argv);
-		if (import_argc < 3) {
-			free(partitions);
-			printf("Invalid part file!\n");
-			return -1;
+		if (get_line(p_buff, 1, &line, &len))
+			goto out;;
+
+		if (strncmp(line, "#GP", 3) == 0) {
+			index = line[3] - '0';
+			if (index < 1 || index > 4) {
+				printf("parititon name error%s", line);
+				goto out;;
+			}
+			part = 3 + index;
+			p_buff += len + 1;
+		} else if (strncmp(line, "#UDA", 4) == 0) {
+			part = EMMC_PART_USER;
+			p_buff += len + 1;
+		} else {
+			part = EMMC_PART_USER;
 		}
-		if (partition_num == 0)
-			pt_start = simple_strtoull(import_argv[1], NULL, 10);
-		else
-			pt_start += pt_size; //the end of last partition
-		pt_size = simple_strtoull(import_argv[2], NULL, 10);
-		printf("start to create partition %s %lld %lld...\n", import_argv[0], pt_start, pt_size);
-		create_gpt_partition(&partitions[partition_num], import_argv[0], pt_start, pt_size);
-		partition_num++;
-	}
 
-	gen_rand_uuid_str(guid_str, UUID_STR_FORMAT_GUID);
-	ret = gpt_restore(mmc_get_blk_desc(mmc), guid_str, partitions, partition_num);
-	if (ret) {
+		ret = clean_mbr_gpt_table(part);
+		if (ret)
+			goto out;;
+
+		memset(partitions, 0, (MAX_GPT_PT_NUM * sizeof(disk_partition_t)));
+		partition_num = 0;
+
+		while (get_line(p_buff, 1, &line, &len) == 0) {
+			debug("%s\n", line);
+			parse_arg(line, len, &import_argc, import_argv);
+			if (import_argc < 3) {
+				free(partitions);
+				printf("Invalid part file!\n");
+				return -1;
+			}
+			if (partition_num == 0)
+				pt_start = simple_strtoull(import_argv[1], NULL, 10);
+			else
+				pt_start += pt_size; //the end of last partition
+			pt_size = simple_strtoull(import_argv[2], NULL, 10);
+			printf("start to create partition %s %lld %lld...\n", import_argv[0], pt_start, pt_size);
+			create_gpt_partition(&partitions[partition_num], import_argv[0], pt_start, pt_size);
+			partition_num++;
+			p_buff += len + 1;
+		}
+
+		gen_rand_uuid_str(guid_str, UUID_STR_FORMAT_GUID);
+
+		ret = gpt_restore(mmc_get_blk_desc(mmc), guid_str, partitions, partition_num);
+		if (ret) {
+			printf("gpt_restore failed.\n");
+			goto out;;
+		}
+
+		is_gpt_ready = 0;
+		printf("gpt update successfully for part %d.\n", part);
+	}
+	ret = 0;
+
+out:
+	if (partitions)
 		free(partitions);
-		printf("gpt_restore failed.\n");
-		return -1;
-	}
-	is_gpt_ready = 0;
 
-	printf("gpt update successfully.\n");
-
-	free(partitions);
-	return 0;
+	return ret;
 }
 
 static int get_part_name_from_img_name(char *src, char *partlst, char *imgname)
