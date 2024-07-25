@@ -27,8 +27,15 @@ enum {
 	DEV_SD,
 };
 
+enum {
+	DEFAULT_PARTITION = 0,
+	EMMC_GPP_PARTITION,
+};
+
 int get_leakage(void);
 int get_fe_bgs(void);
 int get_mmc_boot_dev(void);
 int get_mmc_active_dev(void);
+int get_mmc_partition_type(int mmc_dev);
+int get_mmc_part_by_name(int mmc_dev, const char *name);
 unsigned int get_max_malloc_size(void);
