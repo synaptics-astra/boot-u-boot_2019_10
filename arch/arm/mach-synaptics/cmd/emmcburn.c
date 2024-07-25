@@ -290,13 +290,13 @@ static int emmc_write(int part, unsigned int start_lba, unsigned int cnt, void *
 	return 0;
 }
 
-static int clean_mbr_gpt_table(void)
+static int clean_mbr_gpt_table(int part)
 {
 	int ret = -1;
 
 	is_gpt_ready = 0;
 	//both mbr and gpt area are erased
-	ret = emmc_erase(EMMC_PART_USER, 0, GPT_LBA_NUM);
+	ret = emmc_erase(part, 0, GPT_LBA_NUM);
 	if (ret)
 		return -1;
 
@@ -1006,7 +1006,7 @@ static int do_emmc_part(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[
 
 	if (argc == 2) {
 		if (strcmp(argv[1], "clean") == 0) {
-			clean_mbr_gpt_table();
+			clean_mbr_gpt_table(EMMC_PART_USER);
 			return 0;
 		}
 
@@ -1014,6 +1014,13 @@ static int do_emmc_part(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[
 			ret = run_command("mmc part", 0);
 			if (ret)
 				goto ERROR;
+			return 0;
+		}
+	}
+
+	if (argc == 3) {
+		if (strcmp(argv[1], "clean") == 0) {
+			clean_mbr_gpt_table(simple_strtol(argv[2], NULL, 10));
 			return 0;
 		}
 	}
