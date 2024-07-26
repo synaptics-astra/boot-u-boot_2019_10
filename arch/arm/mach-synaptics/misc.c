@@ -30,6 +30,7 @@
 
 int get_mmc_boot_dev(void)
 {
+#ifdef CONFIG_SYNA_SUBOOT
 	static int mmc_flash_dev = -1;
 	u32 boot_strap, boot_source;
 
@@ -47,6 +48,9 @@ int get_mmc_boot_dev(void)
 		mmc_flash_dev = DEV_EMMC; /* eMMC */
 
 	return mmc_flash_dev;
+#else
+	return DEV_EMMC;
+#endif
 }
 
 int get_mmc_active_dev(void)
@@ -58,11 +62,7 @@ int get_mmc_active_dev(void)
 	if (s)
 		mmc_dev = !!((int)simple_strtol(s, NULL, 10));
 	else
-#ifdef CONFIG_SYNA_SUBOOT
 		mmc_dev = get_mmc_boot_dev();
-#else
-		mmc_dev = 0;
-#endif
 
 	return mmc_dev;
 }
