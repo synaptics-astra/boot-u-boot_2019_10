@@ -63,3 +63,8 @@
 
 #define CONFIG_DW_WDT_CLOCK_KHZ	25000
 #define CONFIG_WATCHDOG_TIMEOUT_MSECS 	0
+
+/* Fastboot configs*/
+#define CONFIG_GICV2
+#define GICD_BASE				0xf7901000
+#define GICC_BASE				0xf7902000
