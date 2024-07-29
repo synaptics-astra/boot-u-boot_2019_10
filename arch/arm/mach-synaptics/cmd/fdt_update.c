@@ -56,7 +56,7 @@ enum {
 	FDT_UPDATE_OPP = BIT(2),
 };
 
-extern int f_mmc_get_part_index(char *part_name);
+extern int f_mmc_get_part_index(int mmc_dev, char *part_name);
 
 static void setup_cma_param(char *bootargs)
 {
@@ -233,9 +233,9 @@ static void setup_rootfs(char *bootargs)
 	/*update rootfs partition*/
 	strcat(bootargs, ROOTFS_CONFIG_LINE);
 	if (get_current_slot() == BOOTSEL_A)
-		index = f_mmc_get_part_index(ROOTFS_A);
+		index = f_mmc_get_part_index(mmc_dev, ROOTFS_A);
 	else
-		index = f_mmc_get_part_index(ROOTFS_B);
+		index = f_mmc_get_part_index(mmc_dev, ROOTFS_B);
 
 	if (index >= 0) {
 		sprintf(index_str, "%dp%d", mmc_dev, index);

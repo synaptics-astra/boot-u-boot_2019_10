@@ -91,6 +91,7 @@ static int write_bootctrl_metadata(void *p_bootctrl)
 	lbaint_t strat_blk, size_blk;
 	int mmc_dev = get_mmc_boot_dev();
 	struct mmc *mmc = find_mmc_device(mmc_dev);
+	char *partition_name = "misc";
 
 	if (!mmc) {
 		printf("invalid mmc device\n");
@@ -103,7 +104,7 @@ static int write_bootctrl_metadata(void *p_bootctrl)
 		return -1;
 	}
 
-	char *partition_name = "misc";
+	blk_dselect_hwpart(dev_desc, get_mmc_part_by_name(mmc_dev, partition_name));
 
 	if (part_get_info_by_name(dev_desc, partition_name, &info) == -1) {
 		printf("cannot find partition: '%s'\n", partition_name);
@@ -129,6 +130,7 @@ static int get_bootctrl_metadata(void *p_bootctrl)
 	int mmc_dev = get_mmc_boot_dev();
 	struct mmc *mmc = find_mmc_device(mmc_dev);
 	char *misc_bootctrl;
+	char *partition_name = "misc";
 
 	if (!mmc) {
 		printf("invalid mmc device\n");
@@ -141,7 +143,7 @@ static int get_bootctrl_metadata(void *p_bootctrl)
 		return -1;
 	}
 
-	char *partition_name = "misc";
+	blk_dselect_hwpart(dev_desc, get_mmc_part_by_name(mmc_dev, partition_name));
 
 	if (part_get_info_by_name(dev_desc, partition_name, &info) == -1) {
 		printf("cannot find partition: '%s'\n", partition_name);
@@ -326,36 +328,40 @@ static int f_part_get_info_by_name_or_alias(struct blk_desc *dev_desc,
 	return ret;
 }
 
-int f_mmc_get_part_info(char *part_name, struct blk_desc **dev_desc,
+int f_mmc_get_part_info(int mmc_dev, char *part_name,
 			disk_partition_t *part_info)
 {
-	int r;
+	struct blk_desc *dev_desc = blk_get_dev("mmc", mmc_dev);
+	int r = 0, part = 0;
 
-	*dev_desc = blk_get_dev("mmc", get_mmc_boot_dev());
-	if (!*dev_desc) {
+	if (!dev_desc) {
 		printf("block device not found");
 		return -ENOENT;
 	}
-	if (!part_name) {
-		printf("partition not found");
+
+	if (!part_name || !part_info) {
+		printf("parameter error");
 		return -ENOENT;
 	}
 
-	r = f_part_get_info_by_name_or_alias(*dev_desc, part_name, part_info);
-	if (r < 0) {
-		printf("partition not found");
-		return r;
-	}
+	part = get_mmc_part_by_name(mmc_dev, part_name);
+	blk_dselect_hwpart(dev_desc, part);
 
-	return r;
+	if (part == 1 || part == 2) {
+		part_info->start = 0;
+		part_info->size = dev_desc->lba;
+		part_info->blksz = dev_desc->blksz;
+		return 0;
+	} else {
+		return f_part_get_info_by_name_or_alias(dev_desc, part_name, part_info);
+	}
 }
 
-int f_mmc_get_part_index(char *part_name)
+int f_mmc_get_part_index(int mmc_dev, char *part_name)
 {
-	struct blk_desc *dev_desc;
 	disk_partition_t part_info;
 
-	return f_mmc_get_part_info(part_name, &dev_desc, &part_info);
+	return f_mmc_get_part_info(mmc_dev, part_name, &part_info);
 }
 
 static void read_raw_image_from_offset(struct blk_desc *dev_desc, disk_partition_t *info,
@@ -396,7 +402,7 @@ void fb_mmc_flash_read_from_offset(const char *cmd, void *read_buffer,
 {
 	struct blk_desc *dev_desc;
 	disk_partition_t info;
-	int mmc_dev = get_mmc_boot_dev();
+	int mmc_dev = get_mmc_active_dev();
 	struct mmc *mmc = find_mmc_device(mmc_dev);
 
 	if (!mmc) {
@@ -409,31 +415,7 @@ void fb_mmc_flash_read_from_offset(const char *cmd, void *read_buffer,
 		printf("invalid mmc device\n");
 		return;
 	}
-
-	if ((strcmp(cmd, "bootloader") == 0) ||
-	    (strcmp(cmd, "bootloader1") == 0)) {
-		int ret = blk_dselect_hwpart(dev_desc, 1);
-
-		if (ret) {
-			printf("invalid mmc hwpart\n");
-			return;
-		}
-		info.start = 0;
-		info.size = dev_desc->lba;
-		info.blksz = dev_desc->blksz;
-		printf("%lx, %lx, %lx\n", info.start, info.size, info.blksz);
-	} else if (strcmp(cmd, "bootloader2") == 0) {
-		int ret = blk_dselect_hwpart(dev_desc, 2);
-
-		if (ret) {
-			printf("invalid mmc hwpart\n");
-			return;
-		}
-		info.start = 0;
-		info.size = dev_desc->lba;
-		info.blksz = dev_desc->blksz;
-		printf("%lx, %lx, %lx\n", info.start, info.size, info.blksz);
-	} else if (f_part_get_info_by_name_or_alias(dev_desc, cmd, &info) < 0) {
+	if (f_mmc_get_part_info(mmc_dev, cmd, &info) < 0) {
 		printf("cannot find partition: '%s'\n", cmd);
 		return;
 	}
