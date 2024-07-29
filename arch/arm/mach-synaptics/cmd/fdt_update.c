@@ -224,7 +224,8 @@ int setup_tz_mem(void *fdt)
 static void setup_rootfs(char *bootargs)
 {
 	int index = -1, mmc_dev = -1;
-	char index_str[8];
+	char index_str[12];
+	int slot = get_current_slot();
 
 	mmc_dev = get_mmc_active_dev();
 	if (mmc_dev != 0 && mmc_dev != 1)
@@ -232,13 +233,13 @@ static void setup_rootfs(char *bootargs)
 
 	/*update rootfs partition*/
 	strcat(bootargs, ROOTFS_CONFIG_LINE);
-	if (get_current_slot() == BOOTSEL_A)
-		index = f_mmc_get_part_index(mmc_dev, ROOTFS_A);
-	else
-		index = f_mmc_get_part_index(mmc_dev, ROOTFS_B);
+	index = f_mmc_get_part_index(mmc_dev, slot == BOOTSEL_A ? ROOTFS_A : ROOTFS_B);
 
 	if (index >= 0) {
-		sprintf(index_str, "%dp%d", mmc_dev, index);
+		if (get_mmc_partition_type(mmc_dev))
+			sprintf(index_str, "%dgp%dp%d", mmc_dev, slot == BOOTSEL_A ? 0: 1, index);
+		else
+			sprintf(index_str, "%dp%d", mmc_dev, index);
 		strcat(bootargs, index_str);
 		strcat(bootargs, " ro");
 	}
