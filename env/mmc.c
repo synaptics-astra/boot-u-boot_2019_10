@@ -18,6 +18,9 @@
 #include <part.h>
 #include <search.h>
 #include <errno.h>
+#ifdef CONFIG_ARCH_SYNAPTICS
+#include "misc_syna.h"
+#endif
 
 #define __STR(X) #X
 #define STR(X) __STR(X)
@@ -34,7 +37,7 @@ DECLARE_GLOBAL_DATA_PTR;
 #endif
 
 #ifdef CONFIG_ARCH_SYNAPTICS
-	extern int get_mmc_boot_dev(void);
+uint mmc_get_env_part(struct mmc *mmc);
 #endif
 
 #if CONFIG_IS_ENABLED(OF_CONTROL)
@@ -45,16 +48,18 @@ static inline int mmc_offset_try_partition(const char *str, s64 *val)
 	int len, i, ret;
 
 #ifdef CONFIG_ARCH_SYNAPTICS
-	desc = blk_get_dev("mmc", get_mmc_boot_dev());
-	if (! desc || desc->type == DEV_TYPE_UNKNOWN) {
-		debug("** Bad device\n");
-		return -ENOENT;
-	}
+	char dev_hwpart_str[5];
+	int dev = mmc_get_env_dev();
+	struct mmc *mmc = find_mmc_device(dev);
+	uint part = mmc_get_env_part(mmc);
+
+	snprintf(dev_hwpart_str, sizeof(dev_hwpart_str), "%d.%d", dev, part);
+	ret = blk_get_device_by_str("mmc", dev_hwpart_str, &desc);
 #else
 	ret = blk_get_device_by_str("mmc", STR(CONFIG_SYS_MMC_ENV_DEV), &desc);
+#endif
 	if (ret < 0)
 		return (ret);
-#endif
 
 	for (i = 1;;i++) {
 		ret = part_get_info(desc, i, &info);
@@ -98,6 +103,12 @@ static inline s64 mmc_offset(int copy)
 		if (!err)
 			return val;
 	}
+
+#ifdef CONFIG_ARCH_SYNAPTICS
+	err = mmc_offset_try_partition(ENV_MMC_PART_NAME, &val);
+	if (!err)
+		return val;
+#endif
 
 	defvalue = CONFIG_ENV_OFFSET;
 	propname = dt_prop.offset;
@@ -144,10 +155,14 @@ __weak int mmc_get_env_dev(void)
 #endif
 }
 
-#ifdef CONFIG_SYS_MMC_ENV_PART
+#if defined(CONFIG_SYS_MMC_ENV_PART) || defined(CONFIG_ARCH_SYNAPTICS)
 __weak uint mmc_get_env_part(struct mmc *mmc)
 {
+#ifdef CONFIG_ARCH_SYNAPTICS
+	return get_mmc_part_by_name(mmc_get_env_dev(), ENV_MMC_PART_NAME);
+#else
 	return CONFIG_SYS_MMC_ENV_PART;
+#endif
 }
 
 static unsigned char env_mmc_orig_hwpart;

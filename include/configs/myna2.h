@@ -32,11 +32,8 @@
 #endif
 
 #ifdef CONFIG_ENV_IS_IN_MMC
-/* Environment in eMMC, at the end of "bl_b" */
-#define MMC_BLOCK_SIZE			512
-#define MMC_PART_BL_END			(0x28000 * MMC_BLOCK_SIZE)
-#define CONFIG_ENV_OFFSET               (MMC_PART_BL_END - CONFIG_ENV_SIZE)
-#define CONFIG_SYS_MMC_ENV_PART         0
+/* Environment in eMMC, at the end of "bl_a" */
+#define ENV_MMC_PART_NAME		"bl_a"
 #endif
 
 #define COUNTER_FREQUENCY			25000000 /* 25MHz */
