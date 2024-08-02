@@ -26,8 +26,9 @@
 
 #ifdef CONFIG_ENV_IS_IN_SPI_FLASH
 /* Environment in SPI NOR flash */
-#define CONFIG_ENV_OFFSET		(2 << 20) /* 1MiB in */
-#define CONFIG_ENV_SECT_SIZE		(64 << 10) /* 256KiB sectors */
+#define SPI_FLASH_BL_END		(2 << 20) /* 2MiB */
+#define CONFIG_ENV_OFFSET		(SPI_FLASH_BL_END - CONFIG_ENV_SIZE)
+#define CONFIG_ENV_SECT_SIZE		(64 << 10) /* 64KiB sectors */
 #endif
 
 #ifdef CONFIG_ENV_IS_IN_MMC
