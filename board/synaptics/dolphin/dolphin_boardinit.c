@@ -411,10 +411,6 @@ int board_init(void)
 	return 0;
 }
 
-#ifdef CONFIG_SYNA_TA
-extern int syna_register_ta(void);
-#endif
-
 #ifdef CONFIG_SYNA_SM
 extern int syna_init_sm(void);
 #endif
@@ -425,12 +421,6 @@ int board_late_init(void)
 
 #ifdef CONFIG_SYNA_TZ_MR
 	get_mem_region_list_from_tz();
-#endif
-
-#ifdef CONFIG_SYNA_TA
-	result = syna_register_ta();
-	if (result)
-		printf("register TA failed, ret = 0x%08x\n", result);
 #endif
 
 #ifdef CONFIG_SYNA_SM
