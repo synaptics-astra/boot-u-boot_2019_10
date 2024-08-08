@@ -34,6 +34,7 @@
 #endif
 #include <iomux.h>
 #include "asm-generic/gpio.h"
+#include <string.h>
 
 DECLARE_GLOBAL_DATA_PTR;
 
@@ -186,13 +187,22 @@ static int do_show_logo(cmd_tbl_t *cmdtp, int flag, int argc,
 	//Push NULL frame to GFX plane
 	MV_VPP_Display_Frame(&uc_priv->fb, uc_priv->xsize, 0, 0);
 
-	pVppBuf = malloc(sizeof(VBUF_INFO));
+	pVppBuf = (VBUF_INFO*)malloc(PAGE_SIZE * 2);
+	/* Optee TA requirement, align pVppBuf memory to 4K bytes */
+	pVppBuf = (VBUF_INFO*)(((uint32_t)pVppBuf + (PAGE_SIZE - 1)) & ~(PAGE_SIZE - 1));
+	if (!pVppBuf) {
+		return -ENOMEM;
+	}
+	memset(pVppBuf, 0, sizeof(VBUF_INFO));
 
 	ret = syna_load_logo_info(uc_priv->xsize, uc_priv->ysize, pVppBuf);
 	if (ret != 0) {
 		debug("Reading image from EMMC failed\n");
 		return ret;
 	}
+
+	flush_dcache_range((uintptr_t)pVppBuf,
+			   (uintptr_t)(((char *)pVppBuf) + sizeof(VBUF_INFO)));
 
 	ret = MV_VPP_pushframe(pVppBuf, PLANE_MAIN);
 	if (ret != 0) {
