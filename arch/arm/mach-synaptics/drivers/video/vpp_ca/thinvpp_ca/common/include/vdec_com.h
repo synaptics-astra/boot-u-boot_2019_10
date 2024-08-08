@@ -247,6 +247,9 @@ typedef enum
 #define VDM_LOW_WATERMARK_RATIO         (0.2)
 #endif
 
+#define MAX_NUM_DISTRIBUTIONS 9
+#define MAX_NUM_BEZIER_CURVE_ANCHORS 9
+
 typedef struct xvYCC_data_t
 {
     UINT16 m_format;    /* 0: for black/red/green/blue vertice; 1: for red/green/blue range */
@@ -290,6 +293,40 @@ typedef enum
     SBS_QUINCUNX_MODE3 = 7,     /* SBS QUINCUNX subsampling: L/Even, R/Even */
 }SBS_SUBSAMP_MODE;
 
+typedef struct vbuf_info_hdr10plus_meta_t
+{
+    UINT8   application_ver;
+    UINT8   targeted_sys_dis_max_lum;
+    UINT8   avg_maxrgb;
+    UINT8   distribution_values[MAX_NUM_DISTRIBUTIONS];
+    UINT16  knee_point_x;
+    UINT16  knee_point_y;
+    UINT8   num_bezier_curve_anchors;
+    UINT8   bezier_curve_anchors[MAX_NUM_BEZIER_CURVE_ANCHORS];
+    UINT8   gph_ovl_flag;
+    UINT8   vsif_timing_mode;
+}HDR10PLUS_META_INFO;
+
+typedef struct MTR_BUFF_DESC_t
+{
+    UINT8  m_MtrrCfgCfg_stride;
+    UINT8  m_MtrrCfgCfg_format;
+    UINT8  m_MtrrCfgCfg_mode;
+    UINT32 m_MtrrCfgCfg_weave;
+
+    UINT32 m_MtrrCfgBase_addr;
+
+    UINT8  m_MmuCfgPbm_shy_bw;
+    UINT8  m_MmuCfgPbm_shy_pos;
+    UINT8  m_MmuCfgPbm_pm_enable;
+    UINT8  m_MmuCfgPbm_shuffle_en;
+    UINT8  m_MmuCfgPbm_bm_enable;
+    UINT32 m_MmuCfgPbm_weave;
+
+    UINT8  m_MmuCfgVm_enable;
+    UINT8  m_MmuCfgVm_mode;
+}MTR_BUFF_DESC;
+
 #ifndef CONFIG_OPTEE
 typedef UINT32 ARCH_PTR_TYPE;
 typedef UINT32 UINT32_PTR;
@@ -308,6 +345,8 @@ typedef struct vbuf_info_dv_meta_t
         /*pointer to dm_metadata_t structure for display manager config
           The pointer shall be Virtual address for Clear World or physical for TZ */
     ARCH_PTR_TYPE   m_dv_dm_seq;
+    /* pointer to HDMI VSIF/DRM/SDP/VSEM metadata - 128bytes*/
+    ARCH_PTR_TYPE m_dv_control_data;
 } DV_META_INFO;
 
     /** Technicolor configure definition for m_thdr_present_mode other bits are reserved*/
@@ -380,10 +419,10 @@ typedef struct vbuf_info_t
     UINT32  m_chroma_left_ofst;    // MTR mode, chroma left cropping offset
     UINT32  m_chroma_top_ofst;     //MTR mode, chroma top cropping offset
 
-    UINT8_PTR m_user_data_block[MAX_USER_DATA_TYPE];
+    ARCH_PTR_TYPE m_user_data_block[MAX_USER_DATA_TYPE];
 
     // m_clut_... for color look-up table
-    UINT32_PTR m_clut_ptr;         // color lookup table for CI8 (valid when element m_bytes_per_pixel==1)
+    ARCH_PTR_TYPE m_clut_ptr;         // color lookup table for CI8 (valid when element m_bytes_per_pixel==1)
     //UINT32    m_clut_order;      // use m_order and m_srcfmt elements to decide the type of the clut
     UINT32    m_clut_start_index;  // start index in IO map to copy the clut
     UINT32    m_clut_num_items;    // length of the clut (number of clut entries)
@@ -498,6 +537,10 @@ typedef struct vbuf_info_t
     INT m_vitmEnDebanding;
     INT m_vitmEnDenoising;
 
+    //For HDR10+
+    UINT32 m_hdr10plus_present_mode;
+    HDR10PLUS_META_INFO m_hdr10plus_meta;
+
     //Technicolor Present Mode
     UINT32 m_thdr_present_mode;
     THDR_META_INFO m_thdr_meta;
@@ -522,6 +565,27 @@ typedef struct vbuf_info_t
     DV_META_INFO  m_dv_meta;
     UINT32 m_sar_width;
     UINT32 m_sar_height;
+
+    ARCH_PTR_TYPE m_OvpSclFrameDesc;
+    /** MTR INFO of Y and UV. **/
+    MTR_BUFF_DESC m_mtr_buf_desc_Y;
+    MTR_BUFF_DESC m_mtr_buf_desc_UV;
+
+    /** MMU INFO of Y and UV. **/
+    BOOL is_uv_buf_allocated;
+    UINT8 m_buf_src;
+
+    UINT32  m_buf_allocated_size;   // allocated size of buffer in bytes;
+
+    /** member to store the SHM handle to this VBUF_INFO object & its members */
+    ARCH_PTR_TYPE vBufInfoCaShm;
+    ARCH_PTR_TYPE clutCaShm;
+
+    unsigned int    md_addr;              //!< Base address of the DV metadata buffer. (Physical address)
+    ARCH_PTR_TYPE   md_addr_virtual;      //!< Base address of the DV metadata buffer. (Virtual Address)
+    unsigned int    md_id;
+    unsigned int    md_length;
+
 }  VBUF_INFO;
 
 #if !defined(OVP_IN_TRUST_ZONE)

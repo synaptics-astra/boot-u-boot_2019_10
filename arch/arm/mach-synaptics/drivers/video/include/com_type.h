@@ -96,6 +96,12 @@ typedef void *SHM_HANDLE;
 
 typedef INT32   ENUM_TYPE;
 
+#ifdef CPU_BIG_ENDIAN
+#define FCC_GEN(a, b, c, d)		(((a)<<24) |((b)<<16) | ((c)<<8) | (d))
+#else
+#define FCC_GEN(a, b, c, d)		(((d)<<24) |((c)<<16) | ((b)<<8) | (a))
+#endif
+
 #define GaloisMemSet memset
 #define GaloisFree(x) (void)0
 #define GaloisMemcpy memcpy
