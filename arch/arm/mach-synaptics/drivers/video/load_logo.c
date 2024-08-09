@@ -116,6 +116,8 @@ static bool syna_is_partition_exit(char *partition_name)
 		return false;
 	}
 
+	blk_dselect_hwpart(dev_desc, get_mmc_part_by_name(mmc_dev, partition_name));
+
 	if (part_get_info_by_name(dev_desc, partition_name, &info) == -1) {
 		debug("cannot find partition: '%s'\n", partition_name);
 		return false;
@@ -143,6 +145,8 @@ void* syna_emmc_read_from_offset(char *partition_name, unsigned int offset,
 		printf("invalid mmc device\n");
 		return NULL;
 	}
+
+	blk_dselect_hwpart(dev_desc, get_mmc_part_by_name(mmc_dev, partition_name));
 
 	if (part_get_info_by_name(dev_desc, partition_name, &info) == -1) {
 		printf("cannot find partition: '%s'\n", partition_name);
