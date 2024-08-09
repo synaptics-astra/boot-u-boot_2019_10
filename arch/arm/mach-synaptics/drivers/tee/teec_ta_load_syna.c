@@ -28,6 +28,7 @@
 #include "part.h"
 #include "tee.h"
 #include "genimg.h"
+#include "misc_syna.h"
 #include "fastboot_syna.h"
 
 #define MISC_PT_NAME		"misc"
@@ -52,6 +53,7 @@ static void read_preload_ta(void)
 	lbaint_t ta_rblk = 0;
 	struct img_info *img_info = NULL;
 	struct img_header *img_hdr = NULL;
+	int mmc_dev = 0;
 
 	if (ta_buff && (ta_num > 0))
 		return;
@@ -61,14 +63,10 @@ static void read_preload_ta(void)
 		return;
 	}
 
-	dev_desc = blk_get_dev("mmc", 0);
+	mmc_dev = get_mmc_boot_dev();
+	dev_desc = blk_get_dev("mmc", mmc_dev);
 	if (!dev_desc) {
 		printf("No MMC device available\n");
-		return;
-	}
-
-	if (blk_dselect_hwpart(dev_desc, 0)) {
-		printf("Switch part fail\n");
 		return;
 	}
 
@@ -79,6 +77,11 @@ static void read_preload_ta(void)
 	}
 
 	slotname = slot ? BOOTLOADERB_PT_NAME : BOOTLOADERA_PT_NAME;
+
+	if (blk_dselect_hwpart(dev_desc, get_mmc_part_by_name(mmc_dev, slotname))) {
+		printf("Switch part fail\n");
+		return;
+	}
 
 	if (!part_get_info_by_name(dev_desc, slotname, &blinfo)) {
 		printf("Can't find bootloader partition!\n");
