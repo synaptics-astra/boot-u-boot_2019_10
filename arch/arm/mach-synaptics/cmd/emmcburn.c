@@ -571,6 +571,7 @@ static int dl_and_burn_img(char *src, char *path, char *imgname, char *pt)
 
 	//erase the whole partition once, skip for sparse images
 	if (pi.start_lba != last_start_lba) {
+		printf("Erasing partition......\n");
 		ret = emmc_erase(pi.part, pi.start_lba, pi.cnt);
 		if (ret) {
 			free(buff);
