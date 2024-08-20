@@ -72,6 +72,15 @@
 			method = "smc";
 		};
 	};
+
+	panel0-backlight {
+		compatible = "pwm-backlight";
+		status = "okay";
+		pwms = <&pwm0 3 1000000 0>;
+		brightness-levels = <0 36 72 108 144 180 212 255>;
+		default-brightness-level = <7>;
+		enable-gpios = <&expander0 1 GPIO_ACTIVE_HIGH>;
+	};
 };
 
 &pinctrl {
@@ -94,6 +103,11 @@
 		groups = "TW1_SCL", "TW1_SDA";
 		function = "tw1";
 		drive-strength = <7>;
+	};
+
+	pwm3_pmux: pwm3-pmux {
+		groups = "PWM3";
+		function = "pwm";
 	};
 };
 
@@ -196,3 +210,8 @@
 	status = "okay";
 };
 
+&pwm0 {
+	status = "okay";
+	pinctrl-0 = <&pwm3_pmux>;
+	pinctrl-names = "default";
+};
