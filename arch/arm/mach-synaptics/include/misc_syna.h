@@ -36,6 +36,7 @@ int get_leakage(void);
 int get_fe_bgs(void);
 int get_mmc_boot_dev(void);
 int get_mmc_active_dev(void);
+uint32_t get_mmc_erased_mem_cont(int mmc_dev);
 int get_mmc_partition_type(int mmc_dev);
 int get_mmc_part_by_name(int mmc_dev, const char *name);
 unsigned int get_max_malloc_size(void);

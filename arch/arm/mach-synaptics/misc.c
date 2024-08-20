@@ -24,6 +24,7 @@
 
 #include <common.h>
 #include <asm/io.h>
+#include <mmc.h>
 #include "Galois_memmap.h"
 #include "global.h"
 #include "misc_syna.h"
@@ -65,6 +66,22 @@ int get_mmc_active_dev(void)
 		mmc_dev = get_mmc_boot_dev();
 
 	return mmc_dev;
+}
+
+uint32_t get_mmc_erased_mem_cont(int mmc_dev)
+{
+	struct mmc *mmc = NULL;
+
+	if (mmc_dev == DEV_EMMC) {
+		mmc = find_mmc_device(mmc_dev);
+		if (!mmc)
+			return 0xFFFFFFFF;
+
+		if (mmc->ext_csd && mmc->ext_csd[181] == 0)
+			return 0;
+	}
+
+	return 0xFFFFFFFF;
 }
 
 int get_mmc_partition_type(int mmc_dev)
