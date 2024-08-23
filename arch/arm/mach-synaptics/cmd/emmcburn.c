@@ -1260,7 +1260,7 @@ static int do_list2emmc(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[
 		src = 1;
 #endif
 
-#ifdef CONFIG_SYNA_USB_UBOOT
+#if defined(CONFIG_SYNA_USB_UBOOT) || defined(CONFIG_SYNA_SUBOOT)
 	if (strcmp(argv[0], "l2emmc") == 0)
 		src = 2;
 #endif
@@ -1402,7 +1402,7 @@ U_BOOT_CMD(
 );
 #endif
 
-#ifdef CONFIG_SYNA_USB_UBOOT
+#if defined(CONFIG_SYNA_USB_UBOOT) || defined(CONFIG_SYNA_SUBOOT)
 U_BOOT_CMD(
 	l2emmc, 4, 0, do_list2emmc,
 	list2emmc_help,

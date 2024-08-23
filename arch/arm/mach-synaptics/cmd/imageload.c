@@ -32,7 +32,7 @@ enum image_src_type {
 	SRC_SD,
 };
 
-#if defined(CONFIG_SYNA_USB_UBOOT)
+#if defined(CONFIG_SYNA_USB_UBOOT) || defined(CONFIG_SYNA_SUBOOT)
 static int get_img_usbslave(char * const img_name, void *addr)
 {
 	int ret = -1;
