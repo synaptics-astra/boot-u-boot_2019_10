@@ -26,53 +26,186 @@
 #include <fdtdec.h>
 #include <libfdt.h>
 #include <video.h>
-#ifdef CONFIG_SYNA_TA_LOGO
-#include "syna_display_api.h"
+#include <backlight.h>
 #include "vpp_api.h"
 #include "vpp_cfg.h"
 #include "vdec_com.h"
-#endif
 #include <iomux.h>
-#include "asm-generic/gpio.h"
 #include <string.h>
+#include "hal_vpp_wrap.h"
+#include "vpp_priv.h"
+#include "OSAL_api.h"
+#include "vpp.h"
+#include "panelcfg.h"
+
+#define READ_OF_NODE(key, param) {				\
+	ofnode_read_u32(node, #param, &value);			\
+	key = value;						\
+}
 
 DECLARE_GLOBAL_DATA_PTR;
 
-struct berlin_fb_priv {
-	u_char bpix;
-	int display_mode;
-	int resid;
-	int channel_id;
-};
+static struct udevice *backlight;
 
-static int berlin_fb_init(struct berlin_fb_priv *priv)
+static int berlin_fb_flush(struct udevice *dev)
 {
+	struct berlin_fb_priv *priv = dev_get_priv(dev);
+	VBUF_INFO *pVppBuf = NULL;
+
+	return MV_VPP_Display_Frame(priv, pVppBuf, DISPLAY_1);
+}
+
+int syna_parse_vpp_dsi_dt(struct udevice *dev)
+{
+	struct berlin_fb_priv *priv = dev_get_priv(dev);
+	const void *blob = gd->fdt_blob;
+	vpp_config_params* pMipiConfig;
+	VPP_MIPI_LOAD_CONFIG *pLoadcfg;
+        VPP_MIPI_CMD_HEADER  *pCmdHeader;
+        VPP_MIPI_CONFIG_PARAMS *pResCfg;
+	UINT32 value;
+	ofnode node;
 	int ret;
 
-	gd->flags &= ~GD_FLG_DEVINIT;
-	ret = MV_VPP_Init(priv->display_mode, priv->resid);
-	if (ret != 0) {
-		debug("MV_VPP_Init failed\n");
-		return -ENODEV;
+	ret = fdt_node_offset_by_compatible(blob, -1, "syna,mipi-dsi");
+	if(ret < 0) {
+		debug("mipi-dsi node not found\n");
+		return 0;
 	}
-	gd->flags |= GD_FLG_DEVINIT;
+
+	node = dev_read_subnode(dev, "dsi_panel");
+	if (!ofnode_is_available(node)) {
+		debug("dsi_panel subnode not found\n");
+		return 0;
+	}
+
+	pMipiConfig = &priv->vpp_config_param;
+
+	pMipiConfig->mipi_config_params = VPP_ALLOC(sizeof(VPP_MIPI_LOAD_CONFIG));
+	if (!pMipiConfig->mipi_config_params) {
+		printf("mipi_config_params memory failed\n");
+		return -ENOMEM;
+	}
+	memset(pMipiConfig->mipi_config_params, 0, sizeof(VPP_MIPI_LOAD_CONFIG));
+
+	pMipiConfig->mipi_resinfo_params = (VPP_MIPI_CONFIG_PARAMS*)
+					    VPP_ALLOC_ALLIGNED(sizeof(VPP_MIPI_CONFIG_PARAMS),
+							       PAGE_SIZE);
+	if (!pMipiConfig->mipi_resinfo_params) {
+		printf("mipi_resinfo_params memory failed\n");
+		return -ENOMEM;
+	}
+
+	memset(pMipiConfig->mipi_resinfo_params, 0, sizeof(VPP_MIPI_CONFIG_PARAMS));
+
+	pLoadcfg = pMipiConfig->mipi_config_params;
+	pResCfg = pMipiConfig->mipi_resinfo_params;
+	pLoadcfg->vppMipiCfgPA = (ARCH_PTR_TYPE)pMipiConfig->mipi_resinfo_params;
+
+	READ_OF_NODE(pLoadcfg->noOfresID, NO_OF_RESID);
+	READ_OF_NODE(pResCfg->initparams.resId, DSI_RES);
+
+	READ_OF_NODE(pResCfg->infoparams.resInfo.active_width, ACTIVE_WIDTH);
+	READ_OF_NODE(pResCfg->infoparams.resInfo.hfrontporch, HFP);
+	READ_OF_NODE(pResCfg->infoparams.resInfo.hsyncwidth, HSYNCWIDTH);
+	READ_OF_NODE(pResCfg->infoparams.resInfo.hbackporch, HBP);
+	READ_OF_NODE(pResCfg->infoparams.resInfo.active_height, ACTIVE_HEIGHT);
+	READ_OF_NODE(pResCfg->infoparams.resInfo.vfrontporch, VFP);
+	READ_OF_NODE(pResCfg->infoparams.resInfo.vsyncwidth, VSYNCWIDTH);
+	READ_OF_NODE(pResCfg->infoparams.resInfo.vbackporch, VBP);
+	READ_OF_NODE(pResCfg->infoparams.resInfo.type, TYPE);
+	READ_OF_NODE(pResCfg->infoparams.resInfo.scan, SCAN);
+	READ_OF_NODE(pResCfg->infoparams.resInfo.frame_rate, FRAME_RATE);
+	READ_OF_NODE(pResCfg->infoparams.resInfo.flag_3d, FLAG_3D);
+	READ_OF_NODE(pResCfg->infoparams.resInfo.freq, FREQ);
+	READ_OF_NODE(pResCfg->infoparams.resInfo.pts_per_cnt_4, PTS_PER_4);
+	READ_OF_NODE(pResCfg->infoparams.tgParams.tg_vb_min, VB_MIN);
+	READ_OF_NODE(pResCfg->infoparams.tgParams.tg_hb_min, HB_MIN);
+	READ_OF_NODE(pResCfg->infoparams.tgParams.tg_size_v_off_p, V_OFF);
+	READ_OF_NODE(pResCfg->infoparams.tgParams.tg_size_h_off_p, H_OFF);
+	READ_OF_NODE(pResCfg->infoparams.tgParams.tg_hb_vop_off, HB_VOP_OFF);
+	READ_OF_NODE(pResCfg->infoparams.tgParams.tg_vb0_vop_off, VB_VOP_OFF);
+	READ_OF_NODE(pResCfg->infoparams.tgParams.tg_hb_be, HB_BE);
+	READ_OF_NODE(pResCfg->infoparams.tgParams.tg_vb0_be, VB_BE);
+	READ_OF_NODE(pResCfg->infoparams.tgParams.tg_vb_fp, VB_FP);
+	READ_OF_NODE(pResCfg->infoparams.tgParams.tg_hb_fp, HB_FP);
+	READ_OF_NODE(pResCfg->infoparams.tgParams.pixel_clock, PIXEL_CLOCK);
+	READ_OF_NODE(pResCfg->infoparams.resInfo.width, HTOTAL);
+
+	READ_OF_NODE(pResCfg->initparams.byte_clock, Byte_clk);
+	READ_OF_NODE(pResCfg->initparams.no_of_lanes, Lanes);
+	READ_OF_NODE(pResCfg->initparams.video_mode, Vid_mode);
+	READ_OF_NODE(pResCfg->initparams.receive_ack_packets, Recv_ack);
+	READ_OF_NODE(pResCfg->initparams.is_18_loosely, Loosely_18);
+	READ_OF_NODE(pResCfg->initparams.h_polarity, H_polarity);
+	READ_OF_NODE(pResCfg->initparams.v_polarity, V_Polarity);
+	READ_OF_NODE(pResCfg->initparams.data_en_polarity, Data_Polarity);
+	READ_OF_NODE(pResCfg->initparams.eotp_tx_en, Eotp_tx);
+	READ_OF_NODE(pResCfg->initparams.eotp_rx_en, Eotp_rx);
+	READ_OF_NODE(pResCfg->initparams.non_continuous_clock, non-Continuous_clk);
+	READ_OF_NODE(pResCfg->initparams.dpi_lp_cmd_en, dpi_lp_cmd);
+	READ_OF_NODE(pResCfg->initparams.color_coding, Color_coding);
+	READ_OF_NODE(pResCfg->initparams.no_of_chunks, Chunks);
+	READ_OF_NODE(pResCfg->initparams.null_packet_size, Null_Pkt);
+	READ_OF_NODE(pResCfg->initparams.data_lane_polarity, Data_Lane_Polarity);
+	READ_OF_NODE(pResCfg->initparams.virtual_channel, virtual_chan);
+	READ_OF_NODE(pResCfg->initparams.clk_lane_polarity, Clk_Lane_Polarity);
+
+	pResCfg->infoparams.resInfo.height = pResCfg->infoparams.resInfo.active_height +
+				pResCfg->infoparams.resInfo.vfrontporch +
+				pResCfg->infoparams.resInfo.vsyncwidth +
+				pResCfg->infoparams.resInfo.vbackporch;
+
+	pResCfg->vppMipiCmd.bufsize = sizeof(panel_commands);
+
+	if (!pResCfg->vppMipiCmd.bufsize) {
+		printf("Invalid MIPI commands\n");
+		return -EINVAL;
+	}
+
+	pResCfg->vppMipiCmd.pcmd = (ARCH_PTR_TYPE*)
+				   VPP_ALLOC_ALLIGNED(pResCfg->vppMipiCmd.bufsize,
+						      PAGE_SIZE);
+	if (!pResCfg->vppMipiCmd.pcmd) {
+		printf("vppMipiCmd memory failed\n");
+		return -ENOMEM;
+	}
+
+	memset(pResCfg->vppMipiCmd.pcmd, 0,
+		pResCfg->vppMipiCmd.bufsize + MIPI_CMD_HEADER_SIZE);
+
+	memcpy(pResCfg->vppMipiCmd.pcmd + MIPI_CMD_HEADER_SIZE, panel_commands,
+	       pResCfg->vppMipiCmd.bufsize);
+
+	pCmdHeader = (VPP_MIPI_CMD_HEADER*)pResCfg->vppMipiCmd.pcmd;
+	pCmdHeader->cmd_type = VPP_CMD_TYPE_INIT;
+	pCmdHeader->cmd_size = pResCfg->vppMipiCmd.bufsize;
 
 	return 0;
 }
 
-static int berlin_fb_flush(struct udevice *dev)
+int syna_read_config(struct udevice *dev)
 {
-	struct video_priv *uc_priv = dev_get_uclass_priv(dev);
 	struct berlin_fb_priv *priv = dev_get_priv(dev);
-	unsigned char *buffer = uc_priv->fb;
-	UINT32 bytes_per_pixel;
+	int ret;
 
-	memset(buffer, 0x00, uc_priv->xsize * uc_priv->ysize * 4);
-	bytes_per_pixel = priv->bpix == VIDEO_BPP32 ? 4 : 2;
-	MV_VPP_Display_Frame((void**)&buffer, uc_priv->xsize, uc_priv->ysize,
-			     bytes_per_pixel * uc_priv->xsize);
-	MV_VPP_Enable_IRQ();
-	return 0;
+	priv->vpp_config_param.display_mode = dev_read_u32_default(dev,
+					       "disp-mode",
+					       VOUT_DISP_SINGLE_MODE_PRI);
+
+	priv->vpp_config_param.disp1_res_id = dev_read_u32_default(dev,
+					       "disp1-res-id", RES_720P60);
+
+	priv->vpp_config_param.disp2_res_id = dev_read_u32_default(dev,
+					       "disp2-res-id", RES_DSI_CUSTOM);
+
+	ret = syna_parse_vpp_dsi_dt(dev);
+	if (ret) {
+		printf("Error parsing DSI DT\n");
+		return ret;
+	}
+
+	return ret;
 }
 
 static int berlin_fb_ofdata_to_platdata(struct udevice *dev)
@@ -80,35 +213,43 @@ static int berlin_fb_ofdata_to_platdata(struct udevice *dev)
 	struct berlin_fb_priv *priv = dev_get_priv(dev);
 	unsigned int node = dev_of_offset(dev);
 	const void *blob = gd->fdt_blob;
+	int ret;
 
-	priv->display_mode = fdtdec_get_int(blob, node, "display_mode", 0);
-	priv->resid = fdtdec_get_int(blob, node, "resid", 13);
 	priv->bpix = fdtdec_get_int(blob, node, "bpix", VIDEO_BPP32);
 
 	// channel_id = 1 => VCLK0
 	// channel_id = 2 => DPICLK
 	priv->channel_id = 1;
 
+	ret = syna_read_config(dev);
+	if (ret) {
+		printf("Reading DTS configurations failed");
+		return ret;
+	}
+
 	return 0;
 }
 
 static int berlin_fb_probe(struct udevice *dev)
 {
-	struct video_priv *uc_priv = dev_get_uclass_priv(dev);
 	struct berlin_fb_priv *priv = dev_get_priv(dev);
-	RESOLUTION_INFO resinfo;
+	int ret;
 
-	resinfo = m_resinfo_table[priv->resid];
-	uc_priv->xsize = resinfo.active_width;
-	uc_priv->ysize = resinfo.active_height;
-	uc_priv->bpix = priv->bpix;
-	uc_priv->colour_format = VIDEO_COLOUR_FORMAT_ABGR;
+	gd->flags &= ~GD_FLG_DEVINIT;
 
-	/* Enable flushing after LCD writes if requested */
-	video_set_flush_dcache(dev, true);
-
-	if (berlin_fb_init(priv))
+	ret = MV_VPP_Init(priv);
+	if (ret) {
+		printf("VPP initialization failed\n");
 		return -ENODEV;
+	}
+
+	ret = MV_VPP_Config_Display(priv);
+	if (ret) {
+		printf("VPP display configuration failed\n");
+		return -ENODEV;
+	}
+
+	gd->flags |= GD_FLG_DEVINIT;
 
 	return 0;
 }
@@ -125,7 +266,10 @@ static int berlin_fb_bind(struct udevice *dev)
 
 static int berlin_fb_remove(struct udevice *dev)
 {
-	MV_VPP_Deinit();
+	struct berlin_fb_priv *priv = dev_get_priv(dev);
+
+	MV_VPP_DeInit(priv);
+
 	return 0;
 }
 
@@ -167,52 +311,73 @@ U_BOOT_CMD(
 	"    <string>"
 );
 
-static int do_show_logo(cmd_tbl_t *cmdtp, int flag, int argc,
-			char *const argv[])
+static int syna_load_logo_push_frame(struct berlin_fb_priv *priv, int width,
+				     int height, int displayID)
 {
-	struct video_priv *uc_priv;
-	struct udevice *dev;
 	VBUF_INFO *pVppBuf;
 	int ret;
 
-	if (uclass_first_device_err(UCLASS_VIDEO, &dev)) {
-		debug("Video device not found\n");
-		return -ENODEV;
-	}
-
-	uc_priv = dev_get_uclass_priv(dev);
-
-	MV_VPP_Deinit();
-
-	//Push NULL frame to GFX plane
-	MV_VPP_Display_Frame(&uc_priv->fb, uc_priv->xsize, 0, 0);
-
-	pVppBuf = (VBUF_INFO*)malloc(PAGE_SIZE * 2);
 	/* Optee TA requirement, align pVppBuf memory to 4K bytes */
-	pVppBuf = (VBUF_INFO*)(((uint32_t)pVppBuf + (PAGE_SIZE - 1)) & ~(PAGE_SIZE - 1));
-	if (!pVppBuf) {
+	pVppBuf = (VBUF_INFO*)VPP_ALLOC_ALLIGNED(sizeof(VBUF_INFO), PAGE_SIZE);
+	if (!pVppBuf)
 		return -ENOMEM;
-	}
+
 	memset(pVppBuf, 0, sizeof(VBUF_INFO));
 
-	ret = syna_load_logo_info(uc_priv->xsize, uc_priv->ysize, pVppBuf);
+	ret = syna_load_logo_info(width, height, pVppBuf);
 	if (ret != 0) {
-		debug("Reading image from EMMC failed\n");
+		printf("Reading image from EMMC failed\n");
 		return ret;
 	}
 
 	flush_dcache_range((uintptr_t)pVppBuf,
 			   (uintptr_t)(((char *)pVppBuf) + sizeof(VBUF_INFO)));
 
-	ret = MV_VPP_pushframe(pVppBuf, PLANE_MAIN);
-	if (ret != 0) {
-		debug("Frame push failed\n");
+	ret = MV_VPP_Display_Frame(priv, pVppBuf, displayID);
+	if (ret) {
+		printf("Failed to display logo\n");
 		return ret;
 	}
 
-	MV_VPP_Enable_IRQ();
+	printf("Loading logo %dx%d on display %d\n", width, height, displayID);
+	return ret;
+}
 
-	MV_DISP_DestroyDisplay();
+static int do_show_logo(cmd_tbl_t *cmdtp, int flag, int argc,
+			char *const argv[])
+{
+	struct berlin_fb_priv *priv;
+	int width, height, display;
+	struct udevice *dev;
+	int ret;
+
+	if (uclass_first_device_err(UCLASS_VIDEO, &dev)) {
+		printf("Video device not found\n");
+		return -ENODEV;
+	}
+
+	priv = dev_get_priv(dev);
+
+	for (display = 0; display < MAX_NUM_DISPLAY; display++) {
+		ret = syna_get_display_modeinfo(priv, &width, &height, display);
+		if (!ret) {
+			ret = syna_load_logo_push_frame(priv, width, height,
+							display);
+			if (ret) {
+				printf("Failed to display logo on display = %d\n",
+					display);
+				return ret;
+			}
+		}
+	}
+
+	MV_VPP_Enable_Interrupt(priv);
+
+	ret = uclass_get_device(UCLASS_PANEL_BACKLIGHT, 0, &backlight);
+	if (!ret)
+		backlight_enable(backlight);
+
+	MV_VPP_Stop();
 
 	return 0;
 }

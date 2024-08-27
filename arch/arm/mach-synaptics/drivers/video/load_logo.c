@@ -219,7 +219,7 @@ int syna_load_logo_info (int width, int height, VBUF_INFO *pVppBuf)
 	}
 
 	if (is_partition_found) {
-		pReadBuffer = (UINT8*)GaloisMalloc((fl_header->stride *
+		pReadBuffer = (UINT8*)malloc((fl_header->stride *
 					fl_header->height) + (blocksize * 2));
 		if (!pReadBuffer) {
 			printf("Mem Allocation for FB fail\n");

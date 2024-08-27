@@ -2365,6 +2365,21 @@ typedef struct VPP_MIPI_LOAD_CONFIG_T
     ARCH_PTR_TYPE vppMipiCfgPA;  /* Address of the panel configuration */
 }VPP_MIPI_LOAD_CONFIG;
 
+typedef struct vpp_config_params {
+        UINT32 display_mode;
+        UINT32 disp1_res_id;
+        UINT32 disp2_res_id;
+        ARCH_PTR_TYPE data;
+        VPP_MIPI_LOAD_CONFIG *mipi_config_params;
+        VPP_MIPI_CONFIG_PARAMS *mipi_resinfo_params;
+} vpp_config_params;
+
+struct berlin_fb_priv {
+	UINT8 bpix;
+	UINT32 channel_id;
+	struct vpp_config_params vpp_config_param;
+};
+
 typedef struct VPP_INIT_PARM_T{
     INT iHDMIEnable;
     INT iVdacEnable;
@@ -2644,14 +2659,12 @@ int MV_VPPOBJ_Init(VPP_INIT_PARM *vpp_init_parm);
 
 /***********************************************
  * FUNCTION: create a VPP object
- * PARAMS: base_addr - VPP object base address
- *         *handle - pointer to object handle
  * RETURN: MV_VPP_OK - succeed
  *         MV_VPP_EUNCONFIG - not initialized
  *         MV_VPP_ENODEV - no device
  *         MV_VPP_ENOMEM - no memory
  ***********************************************/
-int MV_VPPOBJ_Create(int base_addr, int *handle);
+int MV_VPPOBJ_Create(void);
 
 /***********************************************
  * FUNCTION: destroy a VPP object
@@ -2678,11 +2691,25 @@ int MV_VPPOBJ_Suspend(int handle);
 int MV_VPPOBJ_Resume(int handle);
 
 /***************************************
+ * FUNCTION: Load mipi configuration
+ * INPUT: VPP_MIPI_LOAD_CONFIG
+ * RETURN: NONE
+ **************************************/
+int MV_VPPOBJ_LoadMipiConfig(VPP_MIPI_LOAD_CONFIG *pConfigParams);
+
+/***************************************
+ * FUNCTION: VPP stop
+ * INPUT: NONE
+ * RETURN: NONE
+ **************************************/
+int MV_VPPOBJ_Stop(int handle);
+
+/***************************************
  * FUNCTION: VPP reset
  * INPUT: NONE
  * RETURN: NONE
  **************************************/
-int MV_VPPOBJ_Reset(int handle);
+int MV_VPPOBJ_Reset(void);
 
 /***********************************************
  * FUNCTION: Unregiste VPP interrupts
@@ -2706,6 +2733,7 @@ int MV_VPPOBJ_EnableBypassMode(int handle, int flag);
  * RETURN: NONE
  **************************************/
 int MV_VPPOBJ_Config(int handle, const int *pvinport_cfg, const int *pdv_cfg, const int *pzorder_cfg, const int *pvoutport_cfg);
+
 
 // to be removed when VPP suspend/resume is ready
 int MV_VPP_GetPlaneInfo(int handle, int planeID, uintptr_t *curr_frame, uintptr_t *curr_still_picture, int *mute);
@@ -2873,18 +2901,6 @@ int MV_VPPOBJ_SetCPCBOutputResolution(int handle, int cpcbID, int resID, int bit
  *         MV_EFRAMEQFULL - frame queue is full
  *******************************************************************/
 int MV_VPPOBJ_GetCPCBOutputResolution(int handle, int cpcbID, int *resID);
-
-/*******************************************************************
- * FUNCTION: Set CPCB/Display output parameters
- * INPUT: cpcbID - CPCB(for Berlin) or DV(for Galois) id
- *        *pDispParams - Display output parameters
- * RETURN: MV_VPP_OK - SUCCEED
- *         MV_EBADPARAM - invalid parameters
- *         MV_EUNCONFIG - VPP not configured or plane not active
- *         MV_EFRAMEQFULL - frame queue is full
- *******************************************************************/
-int MV_VPPOBJ_SetFormat(INT handle, INT cpcbID,
-                        VPP_DISP_OUT_PARAMS *pDispParams);
 
 /*******************************************************************
  * FUNCTION: Get resoution description of resolution id ResId,
@@ -3298,7 +3314,7 @@ int MV_VPPOBJ_SetHdmiPhyPower(int handle, int enable);
 
 int MV_VPPOBJ_EnableHdmiAudioFmt(int handle, int enable);
 
-int MV_VPPOBJ_SetHdmiTxControl(int handle, int enable);
+int MV_VPPOBJ_SetHdmiTxControl(void);
 
 /********************************************************************************
  * FUNCTION: Set Hdmi Video format

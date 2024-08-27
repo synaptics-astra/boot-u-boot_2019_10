@@ -34,6 +34,7 @@
 #include "tee_ca_vpp.h"
 #include "vbuf.h"
 #include "vdec_com.h"
+#include "OSAL_api.h"
 
 //Memory shared with TA, should be 4K aligned
 #define PAGE_SIZE	0x1000
@@ -61,8 +62,8 @@ INT MV_VPPOBJ_Init(VPP_INIT_PARM *vpp_init_parm)
 
 	VppInitialize();
 
-	result = VPP_ALLOC(0, SHM_SHARE_SZ, PAGE_SIZE, &shmHandle);
-	if (result != SUCCESS) {
+	shmHandle = VPP_ALLOC_ALLIGNED(SHM_SHARE_SZ, PAGE_SIZE);
+	if (!shmHandle) {
 		return MV_VPP_ENOMEM;
 	}
 
@@ -76,7 +77,7 @@ INT MV_VPPOBJ_Init(VPP_INIT_PARM *vpp_init_parm)
 #endif
 	result = VppInit(vpp_init_parm);
 	if (result != 0) {
-		debug("vpp init fialed\n");
+		printf("vpp init fialed\n");
 		return -ENODEV;
 	}
 
@@ -85,13 +86,12 @@ INT MV_VPPOBJ_Init(VPP_INIT_PARM *vpp_init_parm)
 
 /***********************************************
  * FUNCTION: create a VPP object
- * PARAMS: *handle - pointer to object handle
  * RETURN: MV_VPP_OK - succeed
  *         MV_VPP_EUNCONFIG - not initialized
  *         MV_VPP_ENODEV - no device
  *         MV_VPP_ENOMEM - no memory
  ***********************************************/
-INT MV_VPPOBJ_Create(INT base_addr, int *handle)
+INT MV_VPPOBJ_Create(void)
 {
     VppCreate();
     return MV_VPP_OK;
@@ -108,7 +108,6 @@ INT MV_VPPOBJ_Config(INT handle,
                      const INT *pzorder_cfg,
                      const INT *pvoutport_cfg)
 {
-
     return VppConfig();
 }
 
@@ -156,7 +155,6 @@ INT MV_VPPOBJ_SetHdmiVideoFmt(INT handle, INT color_fmt, INT bit_depth, INT pixe
 
 /********************************************************************************
  * FUNCTION: Set Hdmi Tx control
- * INPUT: enable - disable/enable the HDMI Tx [0/1]
  * RETURN: MV_VPP_OK - SUCCEED
  *         MV_EBADPARAM - invalid parameters
  *         MV_EUNCONFIG - VPP not configured
@@ -165,9 +163,9 @@ INT MV_VPPOBJ_SetHdmiVideoFmt(INT handle, INT color_fmt, INT bit_depth, INT pixe
  *         MV_VPP_EBADCALL - channel not connected to DV1
  *         MV_ECMDQFULL - command queue is full
  ********************************************************************************/
-INT MV_VPPOBJ_SetHdmiTxControl(INT handle, INT enable)
+INT MV_VPPOBJ_SetHdmiTxControl(VOID)
 {
-    return VppSetHdmiTxControl(enable);
+    return VppSetHdmiTxControl(1);
 }
 
 /******************************************************************************
@@ -388,12 +386,21 @@ int MV_VPPOBJ_Stop(int handle)
     return Vppstop();
 }
 
+int MV_VPPOBJ_LoadMipiConfig(VPP_MIPI_LOAD_CONFIG *pConfigParams)
+{
+	if (!pConfigParams)
+		return MV_VPP_EBADPARAM;
+
+	return VppInvokePassShm_Helper(pConfigParams, VPP_MIPI_CONFIG,
+					sizeof(VPP_MIPI_LOAD_CONFIG));
+}
+
 /***************************************
  * FUNCTION: VPP reset
  * INPUT: NONE
  * RETURN: NONE
  **************************************/
-INT MV_VPPOBJ_Reset(INT handle)
+INT MV_VPPOBJ_Reset(void)
 {
     return VppReset();
 }

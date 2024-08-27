@@ -23,6 +23,7 @@
  */
 
 #include "OSAL_api.h"
+#include "compat.h"
 
 extern void * malloc_ion_noncacheable(int size);
 extern void * malloc_ion_cacheable(int size);
@@ -55,15 +56,22 @@ void * GMalloc(unsigned int size)
     return(0);
 }
 
-UINT  VPP_ALLOC(unsigned int  eMemType, unsigned int  uiSize, unsigned int  uiAlign, VPP_MEM_HANDLE  *phm)
+void* VPP_ALLOC(unsigned int uiSize)
 {
-#ifdef VPP_ENABLE_SECURE_MEM_ALLOCATION
-    *phm = (uintptr_t) get_secure_membuff();
-#else
-    *phm =(uintptr_t) GMalloc(uiSize + uiAlign);
-    *phm = (*phm & ~(uiAlign - 1));
-#endif
-    return (0);
+    return malloc_ion_cacheable(uiSize);
+}
+
+void *VPP_ALLOC_ALLIGNED(unsigned int size, unsigned int alignment)
+{
+	void *buffer;
+
+	buffer = VPP_ALLOC(size + alignment * 2);
+	if (!buffer)
+		return NULL;
+
+	buffer = (void*)(((uintptr_t)buffer + (PAGE_SIZE - 1)) & ~(PAGE_SIZE - 1));
+
+	return buffer;
 }
 
 //#define VPP_ENABLE_USE_NonCache_For_Cached_Memory

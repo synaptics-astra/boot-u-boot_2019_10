@@ -61,7 +61,8 @@ int VppPassVbufInfoPar(unsigned int *Vbuf, unsigned int VbufSize,
                          unsigned int *Clut, unsigned int ClutSize,
                          int PlaneID, int ClutValid, VPP_SHM_ID ShmID);
 int VppRecycleFrame(int PlaneId);
-
+int VppSetFormat(int handle, int cpcbID, VPP_DISP_OUT_PARAMS *pDispParams);
+int VppInvokePassShm_Helper(void *pBuffer, VPP_SHM_ID shmCmdId, UINT32 sBufferSize);
 int Vppstop(void);
 int VppDestroy(void);
 int VppIsrHandler(unsigned int MsgId, unsigned int IntSts);

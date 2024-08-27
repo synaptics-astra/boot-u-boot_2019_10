@@ -27,6 +27,32 @@
 #include "vpp_cfg.h"
 #include "diag_pll.h"
 
+#define FRAC_BITS           24
+#define FRAC_MASK           ((1<<FRAC_BITS) - 1)
+
+#define FREQ_FACTOR         (1000)
+
+#define VCO_HIGH_LIMIT      ((6000 * 1000 * 1000UL) / FREQ_FACTOR)
+#define VCO_LOW_LIMIT       ((1200 * 1000 * 1000UL) / FREQ_FACTOR)
+#define FRAC_MIN_FPFD       ((5 * 1000 * 1000UL) / FREQ_FACTOR)
+#define FRAC_MAX_FPFD       ((7500 * 1000UL) / FREQ_FACTOR)
+
+#define MAX_DP0             ((1 << 5) * 2)
+#define MIN_DP0             2
+#define MAX_DP0_S           (MAX_DP0 / 2)
+#define MIN_DP0_S           (MIN_DP0 / 2)
+#define MAX_DP1             7
+#define MIN_DP1             1
+
+#define MAX_DM              (1 << 6)
+#define MAX_DN              (1 << 7)
+#define DIVF_DEF_MULT       4
+#define PARENT_RATE_KHZ     25000
+
+#define dbg_printf      printf
+
+extern int gcd(int a, int b);
+
 typedef enum {
     VPP_CLK_ID_AVIOSYSCLK,
     VPP_CLK_ID_VPPSYSCLK,
@@ -169,4 +195,74 @@ void AVPLL_SetClockFreqForResID(int resID)
     clock_data.v_active = m_resinfo_table[resID].active_height;
     AVPLL_SetClockFreq_Pack(&packed_data[0], &clock_data);
     AVPLL_SetClockFreq(packed_data[0], packed_data[1], packed_data[2], packed_data[3]);
+}
+
+void AVPLL_Load_ResConfig(VPLL_CONFIG* vpllcfg)
+{
+	int pllentry;
+
+	pllentry = sizeof(vpll_cfg)/sizeof(VPLL_CONFIG);
+
+	/* Load the pll info to the table */
+	memcpy(&vpll_cfg[pllentry-1], vpllcfg, sizeof(VPLL_CONFIG));
+}
+
+int AVPLL_GetClkgenparams (int freq, int *Dm, int *Dn, double *Frac, int *Dp)
+{
+	int	dp0;
+	unsigned int	dn, dm, gcdv;
+	unsigned long	frac;
+	unsigned long	vco;
+	unsigned long	rate0 = freq * 2;
+	unsigned long	parent_rate = PARENT_RATE_KHZ;
+
+	dp0 = VCO_HIGH_LIMIT / rate0;
+	if (dp0 > MAX_DP0_S)
+		dp0 = MAX_DP0_S;
+
+	vco = rate0 * dp0;
+	dp0 = vco / rate0;
+
+	if ((dp0 > MAX_DP0_S)) {
+		dbg_printf("dp0 invalid \n");
+		return -1;
+	}
+
+	/* try to let vco near the high limit */
+	while ((dp0 <= (MAX_DP0_S / 2))
+		&& (vco <= VCO_HIGH_LIMIT /2)) {
+		vco *= 2;
+	}
+
+	/* caculate the dn, dm */
+	gcdv = gcd(vco, parent_rate);
+	dn = vco / gcdv;
+	dm = parent_rate / gcdv * DIVF_DEF_MULT;
+	frac = 0;
+
+	/* If dn and dm are valid values, we don't use frac mode. */
+	if ((dm > MAX_DM) || (dn > MAX_DN)) {
+		/*
+			* For frac mode, the FPFD is limited from 5M to 7.5M.
+			* For 25M input, dm is only valid for 5 or 4, here we got
+			* dm = parent / FRAC_MIN_FPFD.
+			*/
+		dm = parent_rate / FRAC_MIN_FPFD;
+		if (((parent_rate / dm) >= FRAC_MAX_FPFD)
+			|| (dm > MAX_DM)) {
+			dbg_printf("dm invalid \n");
+			return -1;
+		}
+
+		frac = (vco << FRAC_BITS) * dm / (DIVF_DEF_MULT * parent_rate);
+		dn = frac >> FRAC_BITS;
+		frac = frac & FRAC_MASK;
+	}
+
+	*Dm = dm-1;
+	*Dn = dn-1;
+	*Frac = frac;
+	*Dp = dp0-1;
+
+	return 0;
 }

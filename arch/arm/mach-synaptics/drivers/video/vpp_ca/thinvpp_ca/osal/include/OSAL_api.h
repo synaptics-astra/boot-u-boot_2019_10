@@ -48,7 +48,8 @@ typedef char    CHAR;
 
 void GaloisInit(void);
 void * GaloisMalloc(unsigned int size);
-UINT  VPP_ALLOC(unsigned int  eMemType, unsigned int  uiSize, unsigned int  uiAlign, VPP_MEM_HANDLE  *phm);
+void * VPP_ALLOC(unsigned int  uiSize);
+void *VPP_ALLOC_ALLIGNED(unsigned int size, unsigned int alignment);
 void * VPP_TZ_ALLOC(unsigned int  uiSize);
 
 #define MV_OSAL_Mutex_Create(...)      SUCCESS

@@ -25,8 +25,31 @@
 #ifndef AVPLL_H
 #define AVPLL_H
 
+typedef struct __VPLL_CONFIG__ {
+	float field_rate;
+	int frame_rate_enum;
+	int h_active;
+	int v_active;
+	int isInterlaced;
+	int h_total;
+	int v_total;
+	float video_freq;
+	float pixel_freq;
+	int Dm;
+	int Dn;
+	float dummy;
+	double frac;
+	float vco_freq;
+	int Dp;
+	float vpll_freq;
+	int vclk_div;
+	float vclk;
+} VPLL_CONFIG;
+
 void AVPLL_SetClockFreqForResID(int resID);
 int AVPLL_SetClockFreq(int avpllGroupId, int vco_freq_index,
 		       unsigned int target_freq, int chId);
+void AVPLL_Load_ResConfig(VPLL_CONFIG* vpllcfg);
+int AVPLL_GetClkgenparams (int freq, int *Dm, int *Dn, double *Frac, int *Dp);
 
 #endif

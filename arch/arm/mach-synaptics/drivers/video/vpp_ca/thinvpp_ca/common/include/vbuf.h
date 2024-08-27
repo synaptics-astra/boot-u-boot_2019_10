@@ -25,9 +25,8 @@
 #ifndef _VBUF_H_
 #define _VBUF_H_
 
-#if !defined(VPP_IN_TRUST_ZONE)
+#include "common.h"
 #include "vdec_com.h"
-#endif
 
 //! \file Video Buffer Pool Interface
 //!
@@ -142,6 +141,11 @@ typedef struct _user_data_block_header_
 #ifdef PE_3D_FMT_CONVERT
 #define VIDEO_USER_DATA_TYPE_FP         0x9
 #endif
+
+HRESULT create_global_desc_array(int src_fmt, int bitdepth,int width, int height);
+HRESULT get_vbuf_info(VBUF_INFO **pVBInfo);
+void build_frames( VBUF_INFO *vbufinfo, INT32 srcfmt,
+        INT32 bit_depth, INT32 x, INT32 y, INT32 width, INT32 height, INT32 progressive, INT32 pattern_type,bool IsPatt);
 
 #if !defined(VPP_IN_TRUST_ZONE)
 //! \brief

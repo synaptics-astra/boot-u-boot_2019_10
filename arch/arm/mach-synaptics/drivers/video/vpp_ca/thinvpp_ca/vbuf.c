@@ -24,10 +24,10 @@
 
 #include "common.h"
 #include "vpp_api.h"
-#include "vpp_ca_wrap.h"
 #include "vdec_com.h"
 #include "common.h"
 #include "tee_ca_common.h"
+#include "vbuf.h"
 
 #define MAX_NUM_GLOBAL_VBUF_DESC 4
 

@@ -27,37 +27,41 @@ PLATFORM_CPPFLAGS += -I$(srctree)/arch/arm/mach-synaptics/utils
 PLATFORM_CPPFLAGS += -I$(srctree)/include/linux
 PLATFORM_CPPFLAGS += -I$(srctree)/../../common/inc
 
-ifdef CONFIG_TARGET_DOLPHIN
-    PLATFORM_CPPFLAGS += -I$(srctree)/../common/inc/chip/dolphin/A0
-    PLATFORM_CPPFLAGS += -I$(srctree)/arch/arm/mach-synaptics/drivers/video/vpp_ca/avpll/dolphin/
+PLATFORM_CPPFLAGS += -I$(srctree)/arch/arm/mach-synaptics/drivers/video/panel/$(CONFIG_PANEL_CFG)/
+
+ifneq ($(filter y, $(CONFIG_TARGET_DOLPHIN) $(CONFIG_TARGET_PLATYPUS)), )
+    PLATFORM_CPPFLAGS += -I$(srctree)/arch/arm/mach-synaptics/drivers/video/vsxxx
     PLATFORM_CPPFLAGS += -DLOGO_SRC_FMT=0
     PLATFORM_CPPFLAGS += -DCONFIG_OPTEE -DCONFIG_GENX_ENABLE
 
+    #source files specific to TA
+    obj-y += vpp_ca/thinvpp_ca/ca/source/vpp_api_tz.o
+    obj-y += vpp_ca/thinvpp_ca/ca/source/tee_ca_vpp_optee.o
+    obj-y += vpp_ca/thinvpp_ca/vbuf.o
+    obj-y += vpp_ca/thinvpp_ca/vpp_cfg.o
     obj-y += vpp_ca/avpll/avpll.o
+    obj-y += vsxxx/vpp_display.o
+    obj-y += hal_vpp_tz.o
+endif
+
+ifdef CONFIG_TARGET_DOLPHIN
+    PLATFORM_CPPFLAGS += -I$(srctree)/../common/inc/chip/dolphin/A0
+    PLATFORM_CPPFLAGS += -I$(srctree)/arch/arm/mach-synaptics/drivers/video/vpp_ca/avpll/dolphin/
     obj-y += vpp_ca/avpll/dolphin/diag_pll.o
 endif
 
 ifdef CONFIG_TARGET_PLATYPUS
     PLATFORM_CPPFLAGS += -I$(srctree)/../common/inc/chip/platypus/A0
     PLATFORM_CPPFLAGS += -I$(srctree)/arch/arm/mach-synaptics/drivers/video/vpp_ca/avpll/platypus/
-    PLATFORM_CPPFLAGS += -DLOGO_SRC_FMT=0
-    PLATFORM_CPPFLAGS += -DCONFIG_OPTEE -DCONFIG_GENX_ENABLE
-
-    obj-y += vpp_ca/avpll/avpll.o
     obj-y += vpp_ca/avpll/platypus/diag_pll.o
 endif
 
 PLATFORM_CPPFLAGS += $(B_CHIP_CFLAGS)
 
-#source files specific to TA
-obj-y += vpp_ca/thinvpp_ca/ca/source/vpp_api_tz.o
-obj-y += load_logo.o
-obj-y += vpp_ca/thinvpp_ca/ca/source/tee_ca_vpp_optee.o
 obj-y += vpp_ca/thinvpp_ca/osal/source/OSAL_api.o
-obj-y += vpp_ca/thinvpp_ca/vpp_ca_wrap.o
-obj-y += vpp_ca/thinvpp_ca/vbuf.o
-obj-y += vpp_ca/thinvpp_ca/vpp_cfg.o
-obj-y += vpp_ca/syna_display.o
+obj-y += hal_vpp_wrap.o
+obj-y += load_logo.o
+obj-y += vpp_api.o
 obj-y += fb.o
 
 endif
