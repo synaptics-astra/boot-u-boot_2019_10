@@ -55,6 +55,47 @@ static int berlin_fb_flush(struct udevice *dev)
 	return MV_VPP_Display_Frame(priv, pVppBuf, DISPLAY_1);
 }
 
+int syna_parse_lcdc_dt(struct udevice *dev)
+{
+	struct berlin_fb_priv *priv = dev_get_priv(dev);
+	PANEL_TIMING_INFO *pTimingInfo;
+	UINT32 value;
+	ofnode node;
+
+	node = dev_read_subnode(dev, "lcdc_panel");
+	if (!ofnode_valid(node) || !ofnode_is_available(node)) {
+		debug("lcdc_panel subnode not found\n");
+		return 0;
+	}
+
+	priv->lcdc_config_data = malloc(sizeof(struct lcdc_config));
+	if (!priv->lcdc_config_data) {
+		printf("No memory for lcdc_config_data\n");
+		return -ENOMEM;
+	}
+
+	dev_read_u32(dev, "irqno", &priv->lcdc_config_data->irqno);
+
+	pTimingInfo = &priv->lcdc_config_data->pTimingInfo[DISPLAY_TYPE_TFT];
+
+	READ_OF_NODE(pTimingInfo->hact, hact);
+	READ_OF_NODE(pTimingInfo->hfp, hfp);
+	READ_OF_NODE(pTimingInfo->hsa, hsa);
+	READ_OF_NODE(pTimingInfo->hbp, hbp);
+	READ_OF_NODE(pTimingInfo->vact, vact);
+	READ_OF_NODE(pTimingInfo->vfp, vfp);
+	READ_OF_NODE(pTimingInfo->vsa, vsa);
+	READ_OF_NODE(pTimingInfo->vbp, vbp);
+	READ_OF_NODE(pTimingInfo->pixelclock, pixclockKhz);
+	pTimingInfo->bpp = priv->vpp_config_param.disp1_bpp;
+	pTimingInfo->outformat = priv->vpp_config_param.disp1_outformat;
+	READ_OF_NODE(pTimingInfo->rgbswap, rgbswap);
+
+	priv->lcdc_config_data->is_dev_avail[DISPLAY_TYPE_TFT] = 1;
+
+	return 0;
+}
+
 int syna_parse_vpp_dsi_dt(struct udevice *dev)
 {
 	struct berlin_fb_priv *priv = dev_get_priv(dev);
@@ -199,9 +240,27 @@ int syna_read_config(struct udevice *dev)
 	priv->vpp_config_param.disp2_res_id = dev_read_u32_default(dev,
 					       "disp2-res-id", RES_DSI_CUSTOM);
 
+	priv->vpp_config_param.disp1_bpp = dev_read_u32_default(dev,
+					       "disp1-bits_per_pixel", 24);
+
+	priv->vpp_config_param.disp1_outformat = dev_read_u32_default(dev,
+						"disp2-busformat", 0);
+
+	priv->vpp_config_param.disp2_bpp = dev_read_u32_default(dev,
+					       "disp2-bits_per_pixel", 24);
+
+	priv->vpp_config_param.disp2_outformat = dev_read_u32_default(dev,
+						"disp2-busformat", 0);
+
 	ret = syna_parse_vpp_dsi_dt(dev);
 	if (ret) {
 		printf("Error parsing DSI DT\n");
+		return ret;
+	}
+
+	ret = syna_parse_lcdc_dt(dev);
+	if (ret) {
+		printf("Error parsing LCDC DT\n");
 		return ret;
 	}
 
@@ -279,6 +338,7 @@ static const struct video_ops berlin_fb_ops = {
 
 static const struct udevice_id berlin_fb_ids[] = {
 	{ .compatible = "syna,vpp-fb" },
+	{ .compatible = "syna,lcdc-fb" },
 	{ }
 };
 

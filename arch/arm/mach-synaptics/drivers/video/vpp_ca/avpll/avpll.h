@@ -51,5 +51,6 @@ int AVPLL_SetClockFreq(int avpllGroupId, int vco_freq_index,
 		       unsigned int target_freq, int chId);
 void AVPLL_Load_ResConfig(VPLL_CONFIG* vpllcfg);
 int AVPLL_GetClkgenparams (int freq, int *Dm, int *Dn, double *Frac, int *Dp);
+void AVPLL_SetClockGenericFreq(int src, unsigned int freq);
 
 #endif

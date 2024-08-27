@@ -1,4 +1,4 @@
-ifdef CONFIG_SYNA_TA_LOGO
+ifdef CONFIG_VIDEO_SYNA
 
 PLATFORM_CPPFLAGS += -DCONFIG_FASTLOGO
 PLATFORM_CPPFLAGS += -DCONFIG_TRUSTZONE
@@ -21,11 +21,14 @@ PLATFORM_CPPFLAGS += -I$(srctree)/arch/arm/mach-synaptics/drivers/video/vpp_ca/t
 PLATFORM_CPPFLAGS += -I$(srctree)/arch/arm/mach-synaptics/drivers/video/vpp_ca/thinvpp_ca/common/include
 PLATFORM_CPPFLAGS += -I$(srctree)/arch/arm/mach-synaptics/drivers/video/vpp_ca/thinvpp_ca/ca/include
 PLATFORM_CPPFLAGS += -I$(srctree)/arch/arm/mach-synaptics/drivers/video/vpp_ca/avpll/
-
 PLATFORM_CPPFLAGS += -I$(srctree)/arch/arm/mach-synaptics/drivers/tz
 PLATFORM_CPPFLAGS += -I$(srctree)/arch/arm/mach-synaptics/utils
 PLATFORM_CPPFLAGS += -I$(srctree)/include/linux
 PLATFORM_CPPFLAGS += -I$(srctree)/../../common/inc
+PLATFORM_CPPFLAGS += -I$(srctree)/arch/arm/mach-synaptics/drivers/video/lcdc/include
+PLATFORM_CPPFLAGS += -I$(srctree)/arch/arm/mach-synaptics/drivers/video/dhub/
+PLATFORM_CPPFLAGS += -I$(srctree)/arch/arm/mach-synaptics/drivers/video/dhub/myna2/
+PLATFORM_CPPFLAGS += -I$(srctree)/arch/arm/mach-synaptics/drivers/video/dsi
 
 PLATFORM_CPPFLAGS += -I$(srctree)/arch/arm/mach-synaptics/drivers/video/panel/$(CONFIG_PANEL_CFG)/
 
@@ -54,6 +57,31 @@ ifdef CONFIG_TARGET_PLATYPUS
     PLATFORM_CPPFLAGS += -I$(srctree)/../common/inc/chip/platypus/A0
     PLATFORM_CPPFLAGS += -I$(srctree)/arch/arm/mach-synaptics/drivers/video/vpp_ca/avpll/platypus/
     obj-y += vpp_ca/avpll/platypus/diag_pll.o
+endif
+
+ifdef CONFIG_TARGET_MYNA2
+    PLATFORM_CPPFLAGS += -I$(srctree)/arch/arm/mach-synaptics/drivers/video/vpp_ca/avpll/myna2/
+    PLATFORM_CPPFLAGS += -I$(srctree)/arch/arm/mach-synaptics/drivers/video/asxxx
+    PLATFORM_CPPFLAGS += -I$(srctree)/../common/inc/chip/myna2/A0
+    B_CHIP_CFLAGS += -DGEN_3
+    PLATFORM_CPPFLAGS += -DCONFIG_GENX_ENABLE
+    PLATFORM_CPPFLAGS += -DLOGO_SRC_FMT=3
+
+    obj-y += lcdc/source/syna_lcdc_dev.o
+    obj-y += lcdc/source/syna_lcdc_dlr.o
+    obj-y += dhub/bcmbuf.o
+    obj-y += dhub/hal_dhub.o
+    obj-y += dhub/myna2/avio_dhub_cfg.o
+    obj-y += vpp_ca/avpll/myna2/avpll.o
+    obj-y += dsi/dsih_api.o
+    obj-y += dsi/dsih_core.o
+    obj-y += dsi/dsih_dphy.o
+    obj-y += dsi/dsih_hal.o
+    obj-y += dsi/dphy_wrap.o
+    obj-y += dsi/dsih_displays.o
+    obj-y += vpp_ca/avpll/myna2/diag_pll.o
+    obj-y += asxxx/lcdc_display.o
+    obj-y += hal_vpp_ntz.o
 endif
 
 PLATFORM_CPPFLAGS += $(B_CHIP_CFLAGS)

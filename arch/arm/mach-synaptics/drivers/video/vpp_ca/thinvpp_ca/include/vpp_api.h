@@ -25,6 +25,7 @@
 #ifndef _VPP_API_H_
 #define _VPP_API_H_
 
+#include "syna_lcdc_dev.h"
 #include "vdec_com.h"
 #include "ErrorCode.h"
 #include "errcode_vpp.h"
@@ -2369,6 +2370,10 @@ typedef struct vpp_config_params {
         UINT32 display_mode;
         UINT32 disp1_res_id;
         UINT32 disp2_res_id;
+        UINT32 disp1_bpp;
+        UINT32 disp1_outformat;
+        UINT32 disp2_bpp;
+        UINT32 disp2_outformat;
         ARCH_PTR_TYPE data;
         VPP_MIPI_LOAD_CONFIG *mipi_config_params;
         VPP_MIPI_CONFIG_PARAMS *mipi_resinfo_params;
@@ -2378,6 +2383,7 @@ struct berlin_fb_priv {
 	UINT8 bpix;
 	UINT32 channel_id;
 	struct vpp_config_params vpp_config_param;
+	struct lcdc_config *lcdc_config_data;
 };
 
 typedef struct VPP_INIT_PARM_T{
