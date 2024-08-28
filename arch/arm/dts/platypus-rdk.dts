@@ -75,6 +75,12 @@
 			method = "smc";
 		};
 	};
+
+	panel0-backlight {
+		compatible = "gpio-backlight";
+		gpios = <&expander0 1 GPIO_ACTIVE_HIGH>;
+		status = "okay";
+	};
 };
 
 &pinctrl {
