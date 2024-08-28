@@ -27,6 +27,7 @@
 #include <dm.h>
 #include <flash_ts.h>
 #include <mmc.h>
+#include <net.h>
 #include "misc_syna.h"
 
 DECLARE_GLOBAL_DATA_PTR;
@@ -40,6 +41,7 @@ struct bl_boot_arg {
 	unsigned int soc_tsen_id;	// soc tsen_id
 	unsigned int cpu_tsen_id;	// cpu tsen_id
 	unsigned int chip_revision;	// chip revision: Z1/A0/A1/A2
+	u8 mac_addr[ARP_HLEN]; // MAC address
 };
 
 static unsigned long param2_save = 0xFFFFFFFF;
@@ -73,3 +75,10 @@ int get_fe_bgs(void)
 	return -1;
 }
 
+int get_mac(u8 *enetaddr)
+{
+	if (enetaddr != NULL && param2_save != 0xFFFFFFFF)
+		memcpy(enetaddr, ((struct bl_boot_arg *)param2_save)->mac_addr, ARP_HLEN);
+
+	return 0;
+}

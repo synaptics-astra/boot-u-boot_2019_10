@@ -34,6 +34,7 @@ enum {
 
 int get_leakage(void);
 int get_fe_bgs(void);
+int get_mac(u8 *enetaddr);
 int get_mmc_boot_dev(void);
 int get_mmc_active_dev(void);
 uint32_t get_mmc_erased_mem_cont(int mmc_dev);
