@@ -169,6 +169,12 @@
 			clock-frequency = <200000000>;
 		};
 
+		pwmclk: pwmclk {
+			compatible = "fixed-clock";
+			#clock-cells = <0>;
+			clock-frequency = <1000000>;
+		};
+
 		smapb@fc0000 {
 			compatible = "simple-bus";
 			#address-cells = <1>;
@@ -400,6 +406,13 @@
 			reg = <0xfe2200 0x8>;
 		};
 
+		pwm0: pwm@f20000 {
+			compatible = "syna,berlin-pwm";
+			reg = <0xf20000 0x40>;
+			clocks = <&pwmclk>;
+			#pwm-cells = <3>;
+			status = "disabled";
+		};
 	};
 
 	vpp_fb:vpp_fb {

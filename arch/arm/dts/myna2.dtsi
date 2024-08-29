@@ -169,7 +169,7 @@
 			#clock-cells = <1>;
 		};
 
-		cfgclk: cfgclk {
+		pwmclk: pwmclk {
 			compatible = "fixed-clock";
 			#clock-cells = <0>;
 			clock-frequency = <1000000>;
@@ -431,6 +431,15 @@
 		keypad: keypad@ea0a44 {
 			compatible = "syna,keypad";
 			reg = <0xea0a44>;
+		};
+
+		pwm0: pwm {
+			compatible = "syna,berlin-pwm";
+			reg = <0xf20000 0x40>;
+			clocks = <&pwmclk>;
+			clock-names = "pwmclk";
+			#pwm-cells = <3>;
+			status = "disabled";
 		};
 	};
 };
