@@ -201,10 +201,14 @@ int get_current_slot(void)
 	if (is_valid_bootctrl((void *)&bctrl)) {
 		if (slot_is_bootable((void *)&bctrl.slot_info[0]) &&
 		    slot_is_bootable((void *)&bctrl.slot_info[1])) {
-			if (bctrl.slot_info[0].priority >= bctrl.slot_info[1].priority)
-				bootab_sel = BOOTSEL_A;
+		    if (bctrl.slot_info[0].priority != bctrl.slot_info[1].priority)
+				bootab_sel = (bctrl.slot_info[0].priority - bctrl.slot_info[1].priority) > 0 ? BOOTSEL_A : BOOTSEL_B;
+			else if(bctrl.slot_info[0].successful_boot != bctrl.slot_info[1].successful_boot)
+				bootab_sel = (bctrl.slot_info[0].successful_boot - bctrl.slot_info[1].successful_boot) > 0 ? BOOTSEL_A : BOOTSEL_B;
+			else if(bctrl.slot_info[0].tries_remaining != bctrl.slot_info[1].tries_remaining)
+				bootab_sel = (bctrl.slot_info[0].tries_remaining - bctrl.slot_info[1].tries_remaining) > 0 ? BOOTSEL_A : BOOTSEL_B;
 			else
-				bootab_sel = BOOTSEL_B;
+				bootab_sel = BOOTSEL_DEFAULT;
 		} else if (slot_is_bootable((void *)&bctrl.slot_info[0])) {
 			bootab_sel = BOOTSEL_A;
 		} else if (slot_is_bootable((void *)&bctrl.slot_info[1])) {
