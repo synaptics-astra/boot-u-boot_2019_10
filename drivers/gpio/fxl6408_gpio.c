@@ -94,6 +94,14 @@ static int fxl6408_i2c_read_le8(struct udevice *dev, uint offset)
 	return buf[0];
 }
 
+static bool fxl6408_gpio_is_output(struct udevice *dev, unsigned off)
+{
+	u8 val;
+
+	val = fxl6408_i2c_read_le8(dev, FXL6408_IO_DIR);
+
+	return val & BIT(off);
+}
 static int fxl6408_gpio_direction_input(struct udevice *dev, unsigned off)
 {
 	u8 val;
@@ -127,14 +135,25 @@ static int fxl6408_gpio_direction_output(struct udevice *dev, unsigned off, int 
 	return 0;
 }
 
+static int fxl6408_gpio_get_function(struct udevice *dev, unsigned off)
+{
+	if (fxl6408_gpio_is_output(dev, off))
+		return GPIOF_OUTPUT;
+
+	return GPIOF_INPUT;
+}
+
 static int fxl6408_gpio_get_value(struct udevice *dev, unsigned off)
 {
-	u8 reg;
+	u8 val;
+	uint reg;
 
-	reg = fxl6408_i2c_read_le8(dev, FXL6408_INPUT_STATUS);
-	if (reg < 0)
-		return reg;
-	return (reg & BIT(off)) != 0;
+	reg = fxl6408_gpio_is_output(dev, off) ? FXL6408_OUTPUT : FXL6408_INPUT_STATUS;
+
+	val = fxl6408_i2c_read_le8(dev, reg);
+	if (val < 0)
+		return val;
+	return (val & BIT(off)) != 0;
 }
 
 static int fxl6408_gpio_set_value(struct udevice *dev, unsigned off, int val)
@@ -146,6 +165,8 @@ static int fxl6408_gpio_probe(struct udevice  *dev)
 {
 	u8 device_id;
 	struct gpio_dev_priv *uc_priv = dev_get_uclass_priv(dev);
+	char bank_name[32], *tmp_str;
+	int addr, size;
 
 	uc_priv->gpio_count = 8;
 	/* Check the device ID register to see if it's responding.
@@ -167,6 +188,20 @@ static int fxl6408_gpio_probe(struct udevice  *dev)
 	 */
 	fxl6408_i2c_write_le8(dev, FXL6408_OUTPUT_HIGH_Z, 0);
 
+	addr = dev_read_addr(dev);
+	tmp_str = (char *)dev_read_prop(dev, "bank-name", &size);
+	if (tmp_str)
+		snprintf(bank_name, sizeof(bank_name), "%s@%x_", tmp_str, addr);
+	else
+		snprintf(bank_name, sizeof(bank_name), "gpio@%x_", addr);
+
+	tmp_str = strdup(bank_name);
+	if (!tmp_str)
+		return -ENOMEM;
+
+	uc_priv->bank_name = tmp_str;
+	uc_priv->gpio_base = -1;
+
 	return 0;
 }
 
@@ -175,6 +210,7 @@ static const struct dm_gpio_ops fxl6408_gpio_ops = {
 	.direction_output	= fxl6408_gpio_direction_output,
 	.get_value		= fxl6408_gpio_get_value,
 	.set_value		= fxl6408_gpio_set_value,
+	.get_function		= fxl6408_gpio_get_function,
 };
 
 static const struct udevice_id fxl6408_gpio_ids[] = {
