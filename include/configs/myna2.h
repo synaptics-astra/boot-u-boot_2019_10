@@ -56,6 +56,10 @@
 
 #define CONFIG_SYS_BOOTM_LEN	(32 << 20)
 
+#define CONFIG_GICV2
+#define GICD_BASE       0xf7901000
+#define GICC_BASE       0xf7902000
+
 /* Watchdog configs*/
 /*
 #define CONFIG_HW_WATCHDOG
