@@ -433,5 +433,10 @@
 		compatible = "syna,vpp-fb";
 		status = "disabled";
 		u-boot,dm-pre-reloc;
+
+		dsi_panel {
+			compatible = "syna,mipi-dsi";
+			status = "disabled";
+		};
        };
 };
