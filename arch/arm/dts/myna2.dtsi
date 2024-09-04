@@ -441,5 +441,16 @@
 			#pwm-cells = <3>;
 			status = "disabled";
 		};
+
+		lcdc_fb: lcdc_fb {
+			compatible = "syna,lcdc-fb";
+			status = "disabled";
+			u-boot,dm-pre-reloc;
+
+			dsi_panel {
+				compatible = "syna,mipi-dsi";
+				status = "disabled";
+			};
+		};
 	};
 };

@@ -109,6 +109,23 @@
 		groups = "PWM3";
 		function = "pwm";
 	};
+
+	lcdc_pmux: lcdc-pmux {
+		groups = "LCDD0", "LCDD1", "LCDD2", "LCDD3", "LCDD4", "LCDD5", "LCDD6", "LCDD7",
+				 "LCDD8", "LCDD9", "LCDD10", "LCDD11", "LCDD12", "LCDD13", "LCDD14", "LCDD15",
+				 "LCDD16", "LCDD17", "LCDD18", "LCDD19", "LCDD20", "LCDD21", "LCDD22", "LCDD23";
+		function = "lcd";
+	};
+
+	lcdc_pmux1: lcdc-pmux1 {
+		groups = "LPCLK";
+		function = "lpclk";
+	};
+
+	lcdc_gpio_pmux: lcdc-gpio-pmux {
+		groups = "LCDGPIO0", "LCDGPIO1", "LCDGPIO2";
+		function = "lcdgpio";
+	};
 };
 
 &i2c1 {
@@ -214,4 +231,65 @@
 	status = "okay";
 	pinctrl-0 = <&pwm3_pmux>;
 	pinctrl-names = "default";
+};
+
+&lcdc_fb {
+	status = "okay";
+	irqno = <62>;
+	pinctrl-0 = <&lcdc_pmux>, <&lcdc_pmux1>, <&lcdc_gpio_pmux>;
+	pinctrl-names ="default", "default", "default", "default";
+	disp-mode = <2>;
+	disp1-bits_per_pixel = <24>;
+	disp1-busformat = <0>;
+	disp2-bits_per_pixel = <24>;
+	disp2-busformat = <0>;
+
+	lcdc_panel {
+		status= "okay";
+		compatible = "syna,lcdc_panel";
+		hact = <800>;
+		hfp = <210>;
+		hsa = <2>;
+		hbp = <46>;
+		vact = <480>;
+		vfp = <22>;
+		vsa = <2>;
+		vbp = <23>;
+		pixclockKhz = <33300>;
+		rgbswap = <1>;
+	};
+
+	dsi_panel {
+		status= "okay";
+
+		ACTIVE_WIDTH = <800>;
+		HFP = <60>;
+		HSYNCWIDTH = <32>;
+		HBP = <60>;
+		ACTIVE_HEIGHT = <1280>;
+		VFP = <16>;
+		VSYNCWIDTH = <2>;
+		VBP = <14>;
+		FREQ = <75000>;
+
+		HTOTAL = <952>;
+		Lanes = <4>;
+		Vid_mode = <2>;
+		virtual_chan = <0>;
+		Clk_Lane_Polarity = <0>;
+		Data_Lane_Polarity = <0>;
+		Recv_ack = <0>;
+		Loosely_18 = <0>;
+		H_polarity = <1>;
+		V_Polarity = <1>;
+		Data_Polarity = <1>;
+		Eotp_tx = <1>;
+		Eotp_rx = <0>;
+		non-Continuous_clk = <1>;
+		dpi_lp_cmd = <1>;
+		Color_coding = <5>;
+		Chunks = <0>;
+		Null_Pkt = <0>;
+		Byte_clk = <56250>;
+	};
 };
