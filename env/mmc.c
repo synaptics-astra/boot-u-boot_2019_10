@@ -105,7 +105,11 @@ static inline s64 mmc_offset(int copy)
 	}
 
 #ifdef CONFIG_ARCH_SYNAPTICS
+#if defined(CONFIG_ENV_OFFSET_REDUND)
+	err = mmc_offset_try_partition(copy ? ENV_MMC_PART_NAME_REDUND : ENV_MMC_PART_NAME, &val);
+#else
 	err = mmc_offset_try_partition(ENV_MMC_PART_NAME, &val);
+#endif
 	if (!err)
 		return val;
 #endif
