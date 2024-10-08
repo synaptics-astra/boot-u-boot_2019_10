@@ -42,6 +42,7 @@ struct bl_boot_arg {
 	unsigned int cpu_tsen_id;	// cpu tsen_id
 	unsigned int chip_revision;	// chip revision: Z1/A0/A1/A2
 	u8 mac_addr[ARP_HLEN]; // MAC address
+	int boot_slot;
 };
 
 static unsigned long param2_save = 0xFFFFFFFF;
@@ -81,4 +82,12 @@ int get_mac(u8 *enetaddr)
 		memcpy(enetaddr, ((struct bl_boot_arg *)param2_save)->mac_addr, ARP_HLEN);
 
 	return 0;
+}
+
+int get_boot_slot(void)
+{
+	if (param2_save != 0xFFFFFFFF)
+		return ((struct bl_boot_arg *)param2_save)->boot_slot & 0x1;
+
+	return -1;
 }
