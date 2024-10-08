@@ -34,7 +34,8 @@ obj-y += plat/	\
 	spi/		\
 	clk/		\
 	tee/		\
-	pwm/
+	pwm/		\
+	regulator/
 
 
 obj-${CONFIG_VIDEO_SYNA} += video/
