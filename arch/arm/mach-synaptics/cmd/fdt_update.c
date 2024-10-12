@@ -226,6 +226,7 @@ static void setup_rootfs(char *bootargs)
 	int index = -1, mmc_dev = -1;
 	char index_str[12];
 	int slot = get_current_slot();
+	int hwpart = 0;
 
 	mmc_dev = get_mmc_active_dev();
 	if (mmc_dev != 0 && mmc_dev != 1)
@@ -233,13 +234,20 @@ static void setup_rootfs(char *bootargs)
 
 	/*update rootfs partition*/
 	strcat(bootargs, ROOTFS_CONFIG_LINE);
-	index = f_mmc_get_part_index(mmc_dev, slot == BOOTSEL_A ? ROOTFS_A : ROOTFS_B);
 
-	if (index >= 0) {
-		if (get_mmc_partition_type(mmc_dev))
-			sprintf(index_str, "%dgp%dp%d", mmc_dev, slot == BOOTSEL_A ? 0: 1, index);
+	if (get_mmc_partition_type(mmc_dev)) {
+		hwpart = f_mmc_get_hwpart_from_table(slot == BOOTSEL_A ? ROOTFS_A : ROOTFS_B);
+		index = f_mmc_get_part_from_table(slot == BOOTSEL_A ? ROOTFS_A : ROOTFS_B);
+	} else {
+		index = f_mmc_get_part_index(mmc_dev, slot == BOOTSEL_A ? ROOTFS_A : ROOTFS_B);
+	}
+
+	if (hwpart >= 0  && index >= 0) {
+		if (hwpart >= 4)
+			sprintf(index_str, "%dgp%dp%d", mmc_dev, hwpart - 4, index);
 		else
 			sprintf(index_str, "%dp%d", mmc_dev, index);
+
 		strcat(bootargs, index_str);
 		strcat(bootargs, " ro");
 	}
