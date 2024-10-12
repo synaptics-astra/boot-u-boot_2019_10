@@ -35,6 +35,7 @@
 #define ANDROID_AB_COMMAND_KEY		"bootctrl.metadata"
 #define BOOTCTRL_HAL_FTS_LENGH		0x20
 #define MISC_BOOT_CONTROL_VERSION  2
+#define MAX_GPT_ENTRY 64
 
 typedef struct syna_slot_metadata {
 	uint8_t priority : 4;
@@ -66,6 +67,14 @@ typedef struct misc_boot_ctrl {
 	misc_slot_metadata_t slot_info[2];
 	u8 reserved[16];
 } misc_boot_ctrl_t;
+
+struct emmc_part {
+	unsigned char	hwpart; /* UDA or GPPn */
+	unsigned char	part;	/* part index inside GPT */
+	disk_partition_t info;
+};
+
+static struct emmc_part *emmc_part_table;
 
 static bool is_valid_bootctrl(void *p_bootctrl)
 {
@@ -367,6 +376,89 @@ int f_mmc_get_part_index(int mmc_dev, char *part_name)
 
 	return f_mmc_get_part_info(mmc_dev, part_name, &part_info);
 }
+
+int f_mmc_save_part_table(int mmc_dev)
+{
+	struct part_driver *part_drv = NULL;
+	int i = 0, j = 0, k = 0, ret = 0;
+	disk_partition_t info;
+	struct blk_desc *dev_desc = blk_get_dev("mmc", mmc_dev);
+
+	if (!dev_desc) {
+		printf("block device not found");
+		return -ENOENT;
+	}
+
+	part_drv = f_part_driver_lookup_type(dev_desc);
+	if (!part_drv)
+		return -1;
+
+	emmc_part_table = (void *)malloc(MAX_GPT_ENTRY * sizeof(struct emmc_part));
+	if (!emmc_part_table)
+		return -ENOMEM;
+
+	if (blk_dselect_hwpart(dev_desc, 0)) /* UDA */
+		return -ENOENT;
+
+	for (j = 1; j < part_drv->max_entries && i < MAX_GPT_ENTRY; i++, j++) {
+		emmc_part_table[i].hwpart = 0;
+		emmc_part_table[i].part = j;
+		ret = part_drv->get_info(dev_desc, j, &emmc_part_table[i].info);
+		if (ret != 0) {
+			/* no more entries in table */
+			break;
+		}
+	}
+
+	for (k = 4; k < 8; k++) {
+		if (blk_dselect_hwpart(dev_desc, k)) /* GPPn */
+			break;
+
+		for (j = 1; j < part_drv->max_entries && i < MAX_GPT_ENTRY; i++, j++) {
+			emmc_part_table[i].hwpart = k;
+			emmc_part_table[i].part = j;
+			ret = part_drv->get_info(dev_desc, j, &emmc_part_table[i].info);
+			if (ret != 0) {
+				/* no more entries in table */
+				break;
+			}
+		}
+	}
+
+	if (i == MAX_GPT_ENTRY)
+		return -EINVAL;
+
+	return 0;
+}
+
+int f_mmc_get_hwpart_from_table(const char *part_name)
+{
+	int i;
+
+	if (!emmc_part_table)
+		return -EINVAL;
+
+	for (i = 0; i < MAX_GPT_ENTRY; i++)
+		if (strcmp(part_name, &emmc_part_table[i].info.name) == 0)
+			return emmc_part_table[i].hwpart;
+
+	return -EINVAL;
+}
+
+int f_mmc_get_part_from_table(const char *part_name)
+{
+	int i;
+
+	if (!emmc_part_table)
+		return -EINVAL;
+
+	for (i = 0; i < MAX_GPT_ENTRY; i++)
+		if (strcmp(part_name, &emmc_part_table[i].info.name) == 0)
+			return emmc_part_table[i].part;
+
+	return -EINVAL;
+}
+
 
 static void read_raw_image_from_offset(struct blk_desc *dev_desc, disk_partition_t *info,
 				       const char *part_name, void *buffer,

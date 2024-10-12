@@ -28,6 +28,7 @@
 #include "Galois_memmap.h"
 #include "global.h"
 #include "misc_syna.h"
+#include "fastboot_syna.h"
 
 int get_mmc_boot_dev(void)
 {
@@ -84,16 +85,27 @@ uint32_t get_mmc_erased_mem_cont(int mmc_dev)
 	return 0xFFFFFFFF;
 }
 
+static int emmc_partition_type = -1;
+
 int get_mmc_partition_type(int mmc_dev)
 {
 	struct blk_desc *dev_desc = NULL;
 	char dev_hwpart_str[4];
 
 	if (mmc_dev == DEV_EMMC) {
+		if (emmc_partition_type >= 0)
+			return emmc_partition_type;
+
 		snprintf(dev_hwpart_str, 4, "%d.%d", mmc_dev, 4);
 		blk_get_device_by_str("mmc", dev_hwpart_str, &dev_desc);
-		if (dev_desc && dev_desc->type != DEV_TYPE_UNKNOWN)
-			return EMMC_GPP_PARTITION;
+		if (dev_desc && dev_desc->type != DEV_TYPE_UNKNOWN) {
+			f_mmc_save_part_table(mmc_dev);
+			emmc_partition_type = EMMC_GPP_PARTITION;
+		} else {
+			emmc_partition_type = DEFAULT_PARTITION;
+		}
+
+		return emmc_partition_type;
 	}
 
 	return DEFAULT_PARTITION;
@@ -101,6 +113,8 @@ int get_mmc_partition_type(int mmc_dev)
 
 int get_mmc_part_by_name(int mmc_dev, const char *name)
 {
+	int ret = 0;
+
 	if (name == NULL)
 		return 0;
 
@@ -114,16 +128,9 @@ int get_mmc_part_by_name(int mmc_dev, const char *name)
 	if (get_mmc_partition_type(mmc_dev) == DEFAULT_PARTITION)
 		return 0;
 
-	if (strstr(name, "_a"))
-		return 4;
-
-	if (strstr(name, "_b"))
-		return 5;
-
-	if(strcmp(name, "factory_setting") ==0 ||
-		strcmp(name, "devinfo") ==0 ||
-		strcmp(name, "misc") ==0)
-		return 6;
+	ret = f_mmc_get_hwpart_from_table(name);
+	if (ret >= 0)
+		return ret;
 
 	return 0;
 }

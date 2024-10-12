@@ -32,4 +32,6 @@ int try_abmode(int abmode_sel);
 
 void fb_mmc_flash_read_from_offset(const char *cmd, void *read_buffer, unsigned int read_bytes, unsigned int offset);
 void fb_mmc_flash_read(const char *cmd, void *read_buffer, unsigned int read_bytes);
-
+int f_mmc_save_part_table(int mmc_dev);
+int f_mmc_get_hwpart_from_table(const char *part_name);
+int f_mmc_get_part_from_table(const char *part_name);
