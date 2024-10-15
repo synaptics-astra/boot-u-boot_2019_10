@@ -53,6 +53,7 @@ static int curr_device = -1;
 static struct mmc *mmc;
 static int curr_part = -1;
 static int last_start_lba = -1;
+static int last_part = -1;
 
 static int is_gpt_ready;
 static struct gpt_ent_part g_gpt_e[MAX_GPT_PT_NUM];
@@ -195,8 +196,10 @@ static int emmc_erase(int part, unsigned int start_lba, unsigned int cnt)
 
 	if (part != curr_part) {
 		//switch part: 0, 1, 2
-		if (emmcburn_switch_part(curr_device, part))
+		if (emmcburn_switch_part(curr_device, part)) {
+			curr_part = -1;
 			return -1;
+		}
 		curr_part = part;
 	}
 
@@ -217,8 +220,10 @@ static int emmc_read(int part, unsigned int start_lba, unsigned int cnt, void *b
 
 	if (part != curr_part) {
 		//switch part: 0, 1, 2
-		if (emmcburn_switch_part(curr_device, part))
+		if (emmcburn_switch_part(curr_device, part)) {
+			curr_part = -1;
 			return -1;
+		}
 		curr_part = part;
 	}
 
@@ -247,8 +252,10 @@ static int emmc_write(int part, unsigned int start_lba, unsigned int cnt, void *
 
 	if (part != curr_part) {
 		//switch part: 0, 1, 2
-		if (emmcburn_switch_part(curr_device, part))
+		if (emmcburn_switch_part(curr_device, part)) {
+			curr_part = -1;
 			return -1;
+		}
 		curr_part = part;
 	}
 
@@ -331,8 +338,10 @@ static int read_part_gpt_partition_info(int part)
 	gpt_header *header = NULL;
 
 	if (part != curr_part) {
-		if (emmcburn_switch_part(curr_device, part))
+		if (emmcburn_switch_part(curr_device, part)) {
+			curr_part = -1;
 			return -1;
+		}
 		curr_part = part;
 	}
 
@@ -570,7 +579,7 @@ static int dl_and_burn_img(char *src, char *path, char *imgname, char *pt)
 	image_size = env_get_hex("filesize", 0);
 
 	//erase the whole partition once, skip for sparse images
-	if (pi.start_lba != last_start_lba) {
+	if (pi.start_lba != last_start_lba || pi.part != last_part) {
 		printf("Erasing partition......\n");
 		ret = emmc_erase(pi.part, pi.start_lba, pi.cnt);
 		if (ret) {
@@ -578,6 +587,7 @@ static int dl_and_burn_img(char *src, char *path, char *imgname, char *pt)
 			return -1;
 		}
 		last_start_lba = pi.start_lba;
+		last_part = pi.part;
 	}
 
 	ret = burn_images(pi, buff, image_size);
