@@ -30,6 +30,14 @@ static struct dw_scl_sda_cfg byt_config = {
 	.fs_lcnt = 0x99,
 	.sda_hold = 0x6,
 };
+#elif defined CONFIG_ARCH_SYNAPTICS
+static struct dw_scl_sda_cfg byt_config = {
+	.ss_hcnt = 0x1B8,
+	.fs_hcnt = 0xF,
+	.ss_lcnt = 0x1EA,
+	.fs_lcnt = 0x20,
+	.sda_hold = 0x1002D,
+};
 #endif
 
 struct dw_i2c {
@@ -584,6 +592,9 @@ static int designware_i2c_probe(struct udevice *bus)
 #endif
 	} else {
 		priv->regs = (struct i2c_regs *)devfdt_get_addr_ptr(bus);
+#ifdef CONFIG_ARCH_SYNAPTICS
+		priv->scl_sda_cfg = &byt_config;
+#endif
 	}
 
 	ret = reset_get_bulk(bus, &priv->resets);
