@@ -37,15 +37,14 @@
 #include "OSAL_api.h"
 #include "vpp.h"
 #include "panelcfg.h"
-
 #define READ_OF_NODE(key, param) {				\
 	ofnode_read_u32(node, #param, &value);			\
 	key = value;						\
 }
-
 DECLARE_GLOBAL_DATA_PTR;
 
 static struct udevice *backlight;
+static struct udevice *regulator;
 
 static int berlin_fb_flush(struct udevice *dev)
 {
@@ -295,6 +294,12 @@ static int berlin_fb_probe(struct udevice *dev)
 	int ret;
 
 	gd->flags &= ~GD_FLG_DEVINIT;
+
+	ret = uclass_get_device(UCLASS_REGULATOR, 0,
+					   &regulator);
+	if (!ret) {
+		regulator_set_enable(regulator, 1);
+	}
 
 	ret = MV_VPP_Init(priv);
 	if (ret) {
