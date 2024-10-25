@@ -567,3 +567,46 @@ void fb_mmc_flash_read(const char *cmd, void *read_buffer,
 	fb_mmc_flash_read_from_offset(cmd, read_buffer, read_bytes, 0);
 }
 
+static int do_bootslot(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
+{
+	int ret = -1;
+	unsigned char *buff =  NULL;
+	unsigned char *bootimg_hdr =  NULL;
+	int ab_mode;
+
+	if (argc == 1)
+		return -1;
+
+	if(strcmp(argv[1], "get") == 0) {
+		ab_mode = get_current_slot();
+		if (ab_mode != BOOTSEL_A && ab_mode != BOOTSEL_B)
+			printf("No bootable slots found\n");
+		else
+			printf("Active boot slot is %s\n", ab_mode ? "b" : "a");
+
+		return 0;
+	}
+
+	if(strcmp(argv[1], "set") == 0) {
+		if (argv[2][0] == 'a')
+			ab_mode = BOOTSEL_A;
+		else if (argv[2][0] == 'b')
+			ab_mode = BOOTSEL_B;
+		else
+			return -1;
+
+		set_active_slot(ab_mode);
+		return 0;
+	}
+
+	return -1;
+}
+
+U_BOOT_CMD(
+	bootslot, 3, 0, do_bootslot,
+	"get/set active Linux boot slot(a/b) in emmc\n",
+	"Examples:\n"
+	"\tbootslot get\n"
+	"\tbootslot set a\n"
+);
+
