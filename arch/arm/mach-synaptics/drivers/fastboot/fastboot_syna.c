@@ -242,6 +242,48 @@ out:
 	return bootab_sel;
 }
 
+bool set_active_slot(int slot_index)
+{
+	misc_boot_ctrl_t bctrl;
+	misc_slot_metadata_t *slotp = NULL;
+
+	if((unsigned int)slot_index > 0x1) {
+		printf("invalid slot number for bootctrl !\n");
+		goto error;
+	}
+
+	if(get_bootctrl_metadata((void *)&bctrl)) {
+		printf("Error: fail to get bootctrl.metadata !\n");
+		goto error;
+	}
+
+	if(is_valid_bootctrl((void *)&bctrl)) {
+		slotp = &bctrl.slot_info[slot_index];
+		slotp->successful_boot = 0;
+		slotp->priority = 15;
+		slotp->tries_remaining = 2;
+
+		slotp = &bctrl.slot_info[1-slot_index];
+		if(slotp->priority >= 15)
+			slotp->priority = 14;
+			if(write_bootctrl_metadata((void *)&bctrl)) {
+			printf("Fail to write bootctrl metadata !\n");
+			goto error;
+		}
+	} else {
+		printf("invalid bootctrl, Magic:0x%x,Ver:0x%x.\n", bctrl.magic, bctrl.version);
+		printf("No valid metadata for bootctrl, initialize to default slot %d !\n", slot_index);
+		if(init_bootctrl((void *)&bctrl, slot_index))
+			goto error;
+	}
+
+	return (bool)1;
+
+error:
+	printf("Fail to set slot %d active !\n", slot_index);
+	return (bool)0;
+}
+
 int try_abmode(int abmode_sel)
 {
 	/* ... and decrement tries remaining, if applicable. */
