@@ -248,9 +248,29 @@ static void set_tw1_drive_strength(void)
 	writel(tw1_value.u32, MEMMAP_CHIP_CTRL_REG_BASE + RA_Gbl_TW1_SDACntl);
 }
 
+static void set_tw0_drive_strength(void)
+{
+	T32Gbl_TW0_SCLCntl tw0_value;
+
+	tw0_value.u32 = readl(MEMMAP_CHIP_CTRL_REG_BASE + RA_Gbl_TW0_SCLCntl);
+	tw0_value.uTW0_SCLCntl_DS0 = 1;
+	tw0_value.uTW0_SCLCntl_DS1 = 1;
+	tw0_value.uTW0_SCLCntl_DS2 = 1;
+	tw0_value.uTW0_SCLCntl_DS3 = 0;
+	writel(tw0_value.u32, MEMMAP_CHIP_CTRL_REG_BASE + RA_Gbl_TW0_SCLCntl);
+
+	tw0_value.u32 = readl(MEMMAP_CHIP_CTRL_REG_BASE + RA_Gbl_TW0_SDACntl);
+	tw0_value.uTW0_SCLCntl_DS0 = 1;
+	tw0_value.uTW0_SCLCntl_DS1 = 1;
+	tw0_value.uTW0_SCLCntl_DS2 = 1;
+	tw0_value.uTW0_SCLCntl_DS3 = 0;
+	writel(tw0_value.u32, MEMMAP_CHIP_CTRL_REG_BASE + RA_Gbl_TW0_SDACntl);
+}
+
 static void set_drive_strength(void)
 {
 	set_ge_pad_strength();
+	set_tw0_drive_strength();
 	set_tw1_drive_strength();
 }
 
