@@ -54,6 +54,7 @@ enum {
 	FDT_UPDATE_TZ = BIT(0),
 	FDT_UPDATE_BOOTARGS = BIT(1),
 	FDT_UPDATE_OPP = BIT(2),
+	FDT_UPDATE_MAC = BIT(3),
 };
 
 extern int f_mmc_get_part_index(int mmc_dev, char *part_name);
@@ -473,6 +474,33 @@ static int setup_opp(void *fdt)
 	return 0;
 }
 
+static int setup_mac(void *fdt)
+{
+	int offset, ret, len;
+	const unsigned char *p;
+	u8 mac[ARP_HLEN];
+
+	ret = fdt_open_into(fdt, fdt, DTB_SPACE);
+	if (ret < 0)
+		return ret;
+
+	get_mac(mac);
+
+	offset = fdt_path_offset(fdt, "/soc/ethernet");
+	if (offset < 0) {
+		debug("didn't find point of /soc/ethernet\n");
+		return -1;
+	}
+
+	p = fdt_getprop(fdt, offset, "mac-address", &len);
+	if (p)
+		fdt_setprop(fdt, offset, "mac-address", (const void *)mac, ARP_HLEN);
+	else
+		fdt_appendprop(fdt, offset, "mac-address", (const void *)mac, ARP_HLEN);
+
+	return fdt_pack(fdt);
+}
+
 int fdt_update(struct fdt_header *fdt)
 {
 	char *s = env_get("skip_fdt_update");
@@ -486,6 +514,9 @@ int fdt_update(struct fdt_header *fdt)
 
 	if (!(skip & FDT_UPDATE_OPP))
 		setup_opp(fdt);
+
+	if (!(skip & FDT_UPDATE_MAC))
+		setup_mac(fdt);
 
 	return 0;
 }
