@@ -50,11 +50,14 @@
 #define ROOTFS_A "rootfs_a"
 #define ROOTFS_B "rootfs_b"
 
+#define FDTO_SIZE 0x1000
+
 enum {
 	FDT_UPDATE_TZ = BIT(0),
 	FDT_UPDATE_BOOTARGS = BIT(1),
 	FDT_UPDATE_OPP = BIT(2),
 	FDT_UPDATE_MAC = BIT(3),
+	FDT_UPDATE_OVERLAY = BIT(4),
 };
 
 extern int f_mmc_get_part_index(int mmc_dev, char *part_name);
@@ -501,6 +504,55 @@ static int setup_mac(void *fdt)
 	return fdt_pack(fdt);
 }
 
+static int setup_fdt_overlay(void *fdt)
+{
+	void *fdto_addr;
+	char cmd[512];
+	char *s;
+	int part_index, ret;
+
+	s = env_get("dtbo");
+
+	if (!s) {
+		debug("no dtbo found, exit fdt overlay!\n");
+		return -1;
+	}
+
+	fdto_addr = malloc(FDTO_SIZE);
+	if (!fdto_addr) {
+		printf("failed to malloc memory!\n");
+		return -1;
+	}
+
+	sprintf(cmd, "fdt resize %x", 1000);
+	ret = run_command(cmd, 0);
+	if (ret) {
+		printf("failed to fdt resize!\n");
+		goto err;
+	}
+
+	if (0 == get_current_slot())
+		part_index = f_mmc_get_part_index(get_mmc_active_dev(), "rootfs_a");
+	else
+		part_index = f_mmc_get_part_index(get_mmc_active_dev(), "rootfs_b");
+
+	sprintf(cmd, "ext4load mmc %x:%x %p /boot/%s", get_mmc_active_dev(), part_index, fdto_addr, s);
+	ret = run_command(cmd, 0);
+	if (ret) {
+		printf("failed to load fdto!\n");
+		goto err;
+	}
+
+	sprintf(cmd, "fdt apply %p", fdto_addr);
+	ret = run_command(cmd, 0);
+	if (ret)
+		printf("failed to fdt apply!\n");
+
+err:
+	free(fdto_addr);
+	return ret;
+}
+
 int fdt_update(struct fdt_header *fdt)
 {
 	char *s = env_get("skip_fdt_update");
@@ -517,6 +569,9 @@ int fdt_update(struct fdt_header *fdt)
 
 	if (!(skip & FDT_UPDATE_MAC))
 		setup_mac(fdt);
+
+	if (!(skip & FDT_UPDATE_OVERLAY))
+		setup_fdt_overlay(fdt);
 
 	return 0;
 }
