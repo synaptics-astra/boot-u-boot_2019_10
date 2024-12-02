@@ -1,8 +1,12 @@
 menu "Synaptics specific command line interface"
 
 config CMD_SYNA_EMMCBOOT
-	bool "Enable boot Linux from eMMC"
-	depends on SYNA_SUBOOT
+	bool "Enable boot Linux from eMMC/SD"
+	depends on SYNA_MMC_SUBOOT
+
+config CMD_SYNA_BOOTSPI
+	bool "Enable boot Linux from SPI NOR"
+	depends on SYNA_SPI_SUBOOT
 
 config CMD_SYNA_FDT_UPDATE
 	bool "Enable FDT update before booting Kernel"

@@ -45,16 +45,54 @@
 #define	MAX_PAGESIZE 8192
 #define CUSTKEY_SIZE		(5 << 10)
 
-static void *load_android_image(int ab_mode, unsigned char *buff)
+#define SYNA_SPI_BASE 0xF0000000
+#define SYNA_SPI_RANGE 0x1000000
+
+#define DEFAULT_SPI_ADDR 0x200000
+
+enum boot_type_t {
+	BOOT_TYPE_MMC,
+	BOOT_TYPE_SPI,
+	BOOT_TYPE_RAM,
+	BOOT_TYPE_INVALID = -1,
+};
+
+static int read_image(enum boot_type_t boot_type, const char *pt_name,
+	u32 offset, unsigned char *buff, unsigned int read_bytes)
+{
+	switch (boot_type) {
+	case BOOT_TYPE_MMC:
+		fb_mmc_flash_read(pt_name, buff, read_bytes);
+		break;
+	case BOOT_TYPE_SPI:
+		if (offset + read_bytes < SYNA_SPI_RANGE) {
+			memcpy(buff, (void *)(SYNA_SPI_BASE + offset), read_bytes);
+		} else {
+			printf("%s, SPI read error. offset=%x size=%x\n", __func__,
+				offset, read_bytes);
+			return -1;
+		}
+		break;
+	case BOOT_TYPE_RAM:
+		memcpy(buff, offset, read_bytes);
+		break;
+	default:
+		return -1;
+	}
+
+	return 0;
+}
+
+static void *load_android_image(enum boot_type_t boot_type, const char *pt_name,
+	u32 offset, unsigned char *buff)
 {
 	struct img_info *img_info;
 	struct img_header *img_hdr;
 	unsigned char *img_buff = buff + CUSTKEY_SIZE;
 	u32 read_size, img_size;
 	int ret = -1;
-	const char *pt_name = (ab_mode == BOOTSEL_A) ?  KERNEL_A_NAME : KERNEL_B_NAME;
 
-	fb_mmc_flash_read(pt_name, img_buff, MAX_PAGESIZE);
+	read_image(boot_type, pt_name, offset, img_buff, MAX_PAGESIZE);
 
 	img_info = (struct img_info *)img_buff;
 	if (img_info->magic != IMG_INFO_MAGIC) {
@@ -73,7 +111,7 @@ static void *load_android_image(int ab_mode, unsigned char *buff)
 		return NULL;
 	}
 
-	fb_mmc_flash_read(pt_name, img_buff, read_size);
+	read_image(boot_type, pt_name, offset, img_buff, read_size);
 	img_hdr = (void *)(img_buff + PREPEND_IMAGE_INFO_SIZE);
 
 	/* verify image */
@@ -119,33 +157,82 @@ static int boot_android_image(unsigned char *buff)
 	return 0;
 }
 
-static int do_bootmmc(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
+static enum boot_type_t get_boot_type(const char *name)
 {
-	int ret = -1;
+	enum boot_type_t type = BOOT_TYPE_INVALID;
+
+	if (!type)
+		return BOOT_TYPE_INVALID;
+
+	if (strcmp(name, "mmc") == 0)
+		return BOOT_TYPE_MMC;
+
+	if (strcmp(name, "spi") == 0)
+		return BOOT_TYPE_SPI;
+
+	if (strcmp(name, "ram") == 0)
+		return BOOT_TYPE_RAM;
+
+	return BOOT_TYPE_INVALID;
+}
+
+static int do_syna_boot(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
+{
+	int ret = CMD_RET_USAGE;
+	enum boot_type_t boot_type = BOOT_TYPE_INVALID;
 	unsigned char *buff =  NULL;
 	unsigned char *bootimg_hdr =  NULL;
 	int ab_mode;
+	const char *pt_name = NULL;
+	u32 offset = 0;
+
+	if (argc < 2)
+		goto out;
+
+	boot_type = get_boot_type(argv[1]);
+	if (boot_type == BOOT_TYPE_INVALID)
+		goto out;
+
+	switch (boot_type) {
+	case BOOT_TYPE_MMC:
+		ab_mode = get_current_slot();
+		if (ab_mode != BOOTSEL_A && ab_mode != BOOTSEL_B) {
+			printf("No bootable slots found for image loading, spinning...!!\n");
+			run_command("reset", 0);
+		}
+		pt_name = (ab_mode == BOOTSEL_A) ?  KERNEL_A_NAME : KERNEL_B_NAME;
+		break;
+
+	case BOOT_TYPE_SPI:
+	case BOOT_TYPE_RAM:
+		if (argc != 3)
+			goto out;
+
+		offset = simple_strtoul(argv[2], NULL, 16);
+		break;
+
+	default:
+		goto out;
+	}
 
 	/* reserve 1M for key */
 	buff = malloc_ion_cacheable(MAX_ANDROID_IMG_SIZE + 0x100000);
 	if (!buff)
 		goto out;
 
-	ab_mode = get_current_slot();
-	if (ab_mode != BOOTSEL_A && ab_mode != BOOTSEL_B) {
-		printf("No bootable slots found for image loading, spinning...!!\n");
-		run_command("reset", 0);
-	}
-
 retry_image_load:
-	bootimg_hdr = load_android_image(ab_mode, buff);
+	bootimg_hdr = load_android_image(boot_type, pt_name, offset, buff);
 	if (!bootimg_hdr) {
-		if (try_abmode(ab_mode)) {
-			printf("Invalid slot_%s boot image! reset to backup image...\n", ab_mode ? "b" : "a");
-			run_command("reset", 0);
+		if (boot_type == BOOT_TYPE_MMC) {
+			if (try_abmode(ab_mode)) {
+				printf("Invalid slot_%s boot image! reset to backup image...\n", ab_mode ? "b" : "a");
+				run_command("reset", 0);
+			} else {
+				printf("Failed to load slot_%s boot image! Retry again...\n", ab_mode ? "b" : "a");
+				goto retry_image_load;
+			}
 		} else {
-			printf("Failed to load slot_%s boot image! Retry again...\n", ab_mode ? "b" : "a");
-			goto retry_image_load;
+			goto out;
 		}
 	}
 
@@ -159,8 +246,65 @@ out:
 	return ret;
 }
 
+#ifdef CONFIG_CMD_SYNA_EMMCBOOT
+static int do_bootmmc(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
+{
+	return run_command("syna_boot mmc", 0);
+}
+#endif
+
+#ifdef CONFIG_CMD_SYNA_BOOTSPI
+static int do_bootspi(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
+{
+	char cmd[32];
+	u32 spi_addr = DEFAULT_SPI_ADDR;
+
+	if (argc == 2)
+		spi_addr = simple_strtoul(argv[1], NULL, 16);
+
+	snprintf(cmd, sizeof(cmd), "syna_boot spi 0x%x", spi_addr ? spi_addr : DEFAULT_SPI_ADDR);
+	return run_command(cmd, 0);
+}
+#endif
+
+static int do_bootram(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
+{
+	char cmd[32];
+	u32 ram_addr = CONFIG_SYS_LOAD_ADDR;
+
+	if (argc == 2)
+		ram_addr = simple_strtoul(argv[1], NULL, 16);
+
+	snprintf(cmd, sizeof(cmd), "syna_boot ram 0x%x", ram_addr ? ram_addr : CONFIG_SYS_LOAD_ADDR);
+	return run_command(cmd, 0);
+}
+
+#ifdef CONFIG_CMD_SYNA_EMMCBOOT
 U_BOOT_CMD(
 	bootmmc, 1, 0, do_bootmmc,
 	"u-boot boot linux from mmc\n",
 	""
 );
+#endif
+
+#ifdef CONFIG_CMD_SYNA_BOOTSPI
+U_BOOT_CMD(
+	bootspi, 1, 0, do_bootspi,
+	"u-boot boot linux from SPI\n",
+	""
+);
+#endif
+
+U_BOOT_CMD(
+	bootram, 2, 0, do_bootram,
+	"u-boot boot linux from RAM\n",
+	""
+);
+
+U_BOOT_CMD(
+	syna_boot, 3, 0, do_syna_boot,
+	"Syna u-boot boot linux\n",
+	"mmc\n"
+	"syna_boot spi/ram offset\n"
+);
+
