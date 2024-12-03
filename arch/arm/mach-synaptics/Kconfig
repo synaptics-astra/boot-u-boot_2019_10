@@ -59,6 +59,27 @@ config SYNA_SUBOOT
 
 endchoice
 
+choice
+	depends on SYNA_SUBOOT
+	prompt "Select emmc/spi/usb"
+
+config SYNA_MMC_SUBOOT
+	bool "Synaptics MMC SU-Boot support"
+	help
+	  Enable boot Linux from eMMC/SD
+
+config SYNA_SPI_SUBOOT
+	bool "synaptics SPI SU-Boot support"
+	help
+	  Enable boot Linux from SPI NOR
+
+config SYNA_USB_SUBOOT
+	bool "synaptics USB SU-Boot support"
+	help
+	  Enable boot Linux from USB tool
+
+endchoice
+
 config USE_IRQ_SYNA
 	bool "Support IRQ function of Synaptics' chip"
 endmenu
