@@ -246,7 +246,7 @@ out:
 	return ret;
 }
 
-#ifdef CONFIG_CMD_SYNA_EMMCBOOT
+#ifdef CONFIG_CMD_SYNA_BOOTMMC
 static int do_bootmmc(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
 	return run_command("syna_boot mmc", 0);
@@ -279,7 +279,7 @@ static int do_bootram(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 	return run_command(cmd, 0);
 }
 
-#ifdef CONFIG_CMD_SYNA_EMMCBOOT
+#ifdef CONFIG_CMD_SYNA_BOOTMMC
 U_BOOT_CMD(
 	bootmmc, 1, 0, do_bootmmc,
 	"u-boot boot linux from mmc\n",

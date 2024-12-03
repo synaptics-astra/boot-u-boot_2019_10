@@ -1,6 +1,6 @@
 menu "Synaptics specific command line interface"
 
-config CMD_SYNA_EMMCBOOT
+config CMD_SYNA_BOOTMMC
 	bool "Enable boot Linux from eMMC/SD"
 	depends on SYNA_MMC_SUBOOT
 
