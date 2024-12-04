@@ -7,21 +7,6 @@ config SYNA_TZ_MR
         bool "Use memory layout from TZ"
         depends on SYNA_SUBOOT
 
-config SYNA_TA
-	bool "Load Synaptics TA"
-	depends on SYNA_TZ_MR
-	default n
-
-config SYNA_TA_CYPT
-	bool "Load Synaptics Crypto TA"
-	depends on SYNA_TA
-	default n
-
-config SYNA_TA_LOGO
-	bool "Load Synaptics Logo TA"
-	depends on SYNA_TA
-	default n
-
 config SYNA_TEE
 	bool "Enable Synaptics TEE APIs"
 	depends on SYNA_SUBOOT
