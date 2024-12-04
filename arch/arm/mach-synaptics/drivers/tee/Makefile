@@ -22,4 +22,4 @@
 # TO ANY PARTY SHALL NOT EXCEED ONE HUNDRED U.S. DOLLARS.
 #
 
-obj-$(CONFIG_SYNA_OPTEE) += teec_ta_load_syna.o
+obj-$(CONFIG_SYNA_TA) += teec_ta_load_syna.o
