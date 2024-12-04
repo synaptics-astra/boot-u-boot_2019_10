@@ -504,6 +504,7 @@ static int setup_mac(void *fdt)
 	return fdt_pack(fdt);
 }
 
+#ifdef CONFIG_OF_LIBFDT_OVERLAY
 static int setup_fdt_overlay(void *fdt)
 {
 	void *fdto_addr;
@@ -552,6 +553,7 @@ err:
 	free(fdto_addr);
 	return ret;
 }
+#endif
 
 int fdt_update(struct fdt_header *fdt)
 {
@@ -570,8 +572,10 @@ int fdt_update(struct fdt_header *fdt)
 	if (!(skip & FDT_UPDATE_MAC))
 		setup_mac(fdt);
 
+#ifdef CONFIG_OF_LIBFDT_OVERLAY
 	if (!(skip & FDT_UPDATE_OVERLAY))
 		setup_fdt_overlay(fdt);
+#endif
 
 	return 0;
 }
