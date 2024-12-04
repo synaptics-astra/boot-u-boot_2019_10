@@ -225,6 +225,7 @@ int setup_tz_mem(void *fdt)
 	return 0;
 }
 
+#ifdef CONFIG_SYNA_MMC_SUBOOT
 static void setup_rootfs(char *bootargs)
 {
 	int index = -1, mmc_dev = -1;
@@ -256,6 +257,7 @@ static void setup_rootfs(char *bootargs)
 		strcat(bootargs, " ro");
 	}
 }
+#endif
 
 #ifdef CONFIG_TARGET_PLATYPUS
 static void setup_fe_bgs(char *bootargs)
@@ -293,8 +295,10 @@ int setup_bootargs(void *fdt)
 	strcpy(newbootargs, bootargs);
 	strcat(newbootargs, " ");
 
+#ifdef CONFIG_SYNA_MMC_SUBOOT
 	setup_rootfs(newbootargs);
 	strcat(newbootargs, " ");
+#endif
 
 #ifdef CONFIG_TARGET_PLATYPUS
 	setup_fe_bgs(newbootargs);
