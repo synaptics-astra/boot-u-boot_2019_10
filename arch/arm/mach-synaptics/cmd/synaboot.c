@@ -61,9 +61,11 @@ static int read_image(enum boot_type_t boot_type, const char *pt_name,
 	u32 offset, unsigned char *buff, unsigned int read_bytes)
 {
 	switch (boot_type) {
+#ifdef CONFIG_MMC
 	case BOOT_TYPE_MMC:
 		fb_mmc_flash_read(pt_name, buff, read_bytes);
 		break;
+#endif
 	case BOOT_TYPE_SPI:
 		if (offset + read_bytes < SYNA_SPI_RANGE) {
 			memcpy(buff, (void *)(SYNA_SPI_BASE + offset), read_bytes);

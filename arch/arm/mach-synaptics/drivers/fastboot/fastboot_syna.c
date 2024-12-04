@@ -90,6 +90,7 @@ static bool slot_is_bootable(misc_slot_metadata_t *p_slot)
 
 static int write_bootctrl_metadata(void *p_bootctrl)
 {
+#ifdef CONFIG_MMC
 	if (!p_bootctrl) {
 		printf("ERROR: invalid bootctrl metadata for write !\n");
 		return -1;
@@ -124,10 +125,14 @@ static int write_bootctrl_metadata(void *p_bootctrl)
 	blk_dwrite(dev_desc, strat_blk, size_blk, p_bootctrl);
 
 	return 0;
+#else
+	return -1;
+#endif
 }
 
 static int get_bootctrl_metadata(void *p_bootctrl)
 {
+#ifdef CONFIG_MMC
 	if (!p_bootctrl) {
 		printf("Error: invalid parameter p_bootctrl !\n");
 		return -1;
@@ -167,6 +172,9 @@ static int get_bootctrl_metadata(void *p_bootctrl)
 	free(misc_bootctrl);
 
 	return 0;
+#else
+	return -1;
+#endif
 }
 
 static int init_bootctrl(misc_boot_ctrl_t *p_bootctrl, int default_slot)
@@ -383,6 +391,40 @@ static int f_part_get_info_by_name_or_alias(struct blk_desc *dev_desc,
 	return ret;
 }
 
+static void read_raw_image_from_offset(struct blk_desc *dev_desc, disk_partition_t *info,
+				       const char *part_name, void *buffer,
+		unsigned int read_bytes, unsigned int offset)
+{
+	lbaint_t blkcnt;
+	lbaint_t blks;
+	lbaint_t start;
+
+	/* determine number of blocks to write */
+	blkcnt = ((read_bytes + (info->blksz - 1)) & ~(info->blksz - 1));
+	blkcnt = lldiv(blkcnt, info->blksz);
+
+	start = info->start;
+
+	if (offset % info->blksz) {
+		printf("offset should be aligned with block size\n");
+		return;
+	}
+
+	start += (offset / (info->blksz));
+
+	if (blkcnt > info->size) {
+		printf("too large for partition: '%s'\n", part_name);
+		return;
+	}
+
+	blks = blk_dread(dev_desc, start, blkcnt, buffer);
+	if (blks != blkcnt) {
+		printf("failed reading to device %d\n", dev_desc->devnum);
+		return;
+	}
+}
+
+#ifdef CONFIG_MMC
 int f_mmc_get_part_info(int mmc_dev, char *part_name,
 			disk_partition_t *part_info)
 {
@@ -501,40 +543,6 @@ int f_mmc_get_part_from_table(const char *part_name)
 	return -EINVAL;
 }
 
-
-static void read_raw_image_from_offset(struct blk_desc *dev_desc, disk_partition_t *info,
-				       const char *part_name, void *buffer,
-		unsigned int read_bytes, unsigned int offset)
-{
-	lbaint_t blkcnt;
-	lbaint_t blks;
-	lbaint_t start;
-
-	/* determine number of blocks to write */
-	blkcnt = ((read_bytes + (info->blksz - 1)) & ~(info->blksz - 1));
-	blkcnt = lldiv(blkcnt, info->blksz);
-
-	start = info->start;
-
-	if (offset % info->blksz) {
-		printf("offset should be aligned with block size\n");
-		return;
-	}
-
-	start += (offset / (info->blksz));
-
-	if (blkcnt > info->size) {
-		printf("too large for partition: '%s'\n", part_name);
-		return;
-	}
-
-	blks = blk_dread(dev_desc, start, blkcnt, buffer);
-	if (blks != blkcnt) {
-		printf("failed reading to device %d\n", dev_desc->devnum);
-		return;
-	}
-}
-
 void fb_mmc_flash_read_from_offset(const char *cmd, void *read_buffer,
 				   unsigned int read_bytes, unsigned int offset)
 {
@@ -566,6 +574,7 @@ void fb_mmc_flash_read(const char *cmd, void *read_buffer,
 {
 	fb_mmc_flash_read_from_offset(cmd, read_buffer, read_bytes, 0);
 }
+#endif
 
 static int do_bootslot(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
