@@ -37,7 +37,7 @@
 	};
 
 	chosen {
-		stdout-path = &uart0;
+		stdout-path = &usbc0;
 	};
 
 	regulators {
@@ -171,4 +171,8 @@
 		memory-map = <0x0 0xf0000000 0x0 0x4000000>;
 		spi-max-frequency = <10000000>;
 	};
+};
+
+&usbc0 {
+	status = "okay";
 };

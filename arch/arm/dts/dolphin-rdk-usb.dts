@@ -37,7 +37,7 @@
 	};
 
 	chosen {
-		stdout-path = &smuart0;
+		stdout-path = &usbc0;
 	};
 
 	regulators {
