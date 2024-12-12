@@ -68,7 +68,7 @@ static int read_image(enum boot_type_t boot_type, const char *pt_name,
 #endif
 	case BOOT_TYPE_SPI:
 		if (offset + read_bytes < SYNA_SPI_RANGE) {
-			memcpy(buff, (void *)(SYNA_SPI_BASE + offset), read_bytes);
+			memcpy(buff, (void *)(uintptr_t)(SYNA_SPI_BASE + offset), read_bytes);
 		} else {
 			printf("%s, SPI read error. offset=%x size=%x\n", __func__,
 				offset, read_bytes);
@@ -76,7 +76,7 @@ static int read_image(enum boot_type_t boot_type, const char *pt_name,
 		}
 		break;
 	case BOOT_TYPE_RAM:
-		memcpy(buff, offset, read_bytes);
+		memcpy((void *)buff, (void *)(uintptr_t)offset, read_bytes);
 		break;
 	default:
 		return -1;
@@ -151,7 +151,7 @@ static int boot_android_image(unsigned char *buff)
 		printf("didn't find dtb!!!\n");
 		return -1;
 	}
-	bootimg_hdr->second_addr = buff + mkbootimg_page + gih->chunk[result].offset;
+	bootimg_hdr->second_addr = (u32)((uintptr_t)buff + mkbootimg_page + gih->chunk[result].offset);
 	bootimg_hdr->second_size = gih->chunk[result].size;
 
 	sprintf(cmd, "bootm %p", buff);
@@ -184,7 +184,7 @@ static int do_syna_boot(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[
 	enum boot_type_t boot_type = BOOT_TYPE_INVALID;
 	unsigned char *buff =  NULL;
 	unsigned char *bootimg_hdr =  NULL;
-	int ab_mode;
+	int ab_mode = BOOTSEL_INVALID;
 	const char *pt_name = NULL;
 	u32 offset = 0;
 

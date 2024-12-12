@@ -31,7 +31,6 @@
 static int do_otp(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
 	u32 data_addr, data_size;
-	u32 arg0, arg1, arg2, arg3;
 	struct arm_smccc_res res;
 
 	if (argc < 4)

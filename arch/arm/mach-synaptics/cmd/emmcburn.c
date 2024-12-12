@@ -134,8 +134,6 @@ static int emmcburn_switch_part(int dev, int part) {
 
 static int emmc_init(void)
 {
-	int ret = -1;
-
 	if (curr_device >= 0)
 		return 0;
 
@@ -178,7 +176,6 @@ static unsigned int get_erase_grp_size(void)
 static int emmc_erase(int part, unsigned int start_lba, unsigned int cnt)
 {
 	int ret = -1;
-	char cmd[256];
 	unsigned int blk_size = get_blksize();
 	unsigned int erase_grp_size = get_erase_grp_size();
 
@@ -211,7 +208,6 @@ static int emmc_erase(int part, unsigned int start_lba, unsigned int cnt)
 static int emmc_read(int part, unsigned int start_lba, unsigned int cnt, void *buff)
 {
 	int ret = -1;
-	char cmd[256];
 	unsigned int n;
 
 	ret = emmc_init();
@@ -240,7 +236,6 @@ static int emmc_read(int part, unsigned int start_lba, unsigned int cnt, void *b
 static int emmc_write(int part, unsigned int start_lba, unsigned int cnt, void *buff, int is_verify)
 {
 	int ret = -1;
-	char cmd[256];
 	char *rbuff = NULL;
 	char *wbuff = NULL;
 	unsigned int r_lba, rstart, rest;

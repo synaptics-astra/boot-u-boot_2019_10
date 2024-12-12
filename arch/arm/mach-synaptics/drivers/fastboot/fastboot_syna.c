@@ -274,7 +274,7 @@ bool set_active_slot(int slot_index)
 		slotp = &bctrl.slot_info[1-slot_index];
 		if(slotp->priority >= 15)
 			slotp->priority = 14;
-			if(write_bootctrl_metadata((void *)&bctrl)) {
+		if(write_bootctrl_metadata((void *)&bctrl)) {
 			printf("Fail to write bootctrl metadata !\n");
 			goto error;
 		}
@@ -425,11 +425,11 @@ static void read_raw_image_from_offset(struct blk_desc *dev_desc, disk_partition
 }
 
 #ifdef CONFIG_MMC
-int f_mmc_get_part_info(int mmc_dev, char *part_name,
+int f_mmc_get_part_info(int mmc_dev, const char *part_name,
 			disk_partition_t *part_info)
 {
 	struct blk_desc *dev_desc = blk_get_dev("mmc", mmc_dev);
-	int r = 0, part = 0;
+	int part = 0;
 
 	if (!dev_desc) {
 		printf("block device not found");
@@ -454,7 +454,7 @@ int f_mmc_get_part_info(int mmc_dev, char *part_name,
 	}
 }
 
-int f_mmc_get_part_index(int mmc_dev, char *part_name)
+int f_mmc_get_part_index(int mmc_dev, const char *part_name)
 {
 	disk_partition_t part_info;
 
@@ -465,7 +465,6 @@ int f_mmc_save_part_table(int mmc_dev)
 {
 	struct part_driver *part_drv = NULL;
 	int i = 0, j = 0, k = 0, ret = 0;
-	disk_partition_t info;
 	struct blk_desc *dev_desc = blk_get_dev("mmc", mmc_dev);
 
 	if (!dev_desc) {
@@ -523,7 +522,7 @@ int f_mmc_get_hwpart_from_table(const char *part_name)
 		return -EINVAL;
 
 	for (i = 0; i < MAX_GPT_ENTRY; i++)
-		if (strcmp(part_name, &emmc_part_table[i].info.name) == 0)
+		if (strcmp(part_name, (const char *)&emmc_part_table[i].info.name) == 0)
 			return emmc_part_table[i].hwpart;
 
 	return -EINVAL;
@@ -537,7 +536,7 @@ int f_mmc_get_part_from_table(const char *part_name)
 		return -EINVAL;
 
 	for (i = 0; i < MAX_GPT_ENTRY; i++)
-		if (strcmp(part_name, &emmc_part_table[i].info.name) == 0)
+		if (strcmp(part_name, (const char *)&emmc_part_table[i].info.name) == 0)
 			return emmc_part_table[i].part;
 
 	return -EINVAL;
@@ -578,9 +577,6 @@ void fb_mmc_flash_read(const char *cmd, void *read_buffer,
 
 static int do_bootslot(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
-	int ret = -1;
-	unsigned char *buff =  NULL;
-	unsigned char *bootimg_hdr =  NULL;
 	int ab_mode;
 
 	if (argc == 1)

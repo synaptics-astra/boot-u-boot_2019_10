@@ -277,7 +277,7 @@ void fastboot_data_complete(char *response)
 static void flash(char *cmd_parameter, char *response)
 {
 	if (strcmp("ram", cmd_parameter) == 0) {
-		printf("data save to ram 0x%x, size 0x%x\n", fastboot_buf_addr, image_size);
+		printf("data save to ram 0x%x, size 0x%x\n", (u32)(uintptr_t)fastboot_buf_addr, image_size);
 		fastboot_okay(NULL, response);
 		return;
 	}

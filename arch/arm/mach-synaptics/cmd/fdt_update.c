@@ -420,7 +420,7 @@ static void update_opp_node(void *buf, int offset, unsigned int vh, unsigned int
 			fdt_setprop(buf, node, "opp-microvolt", vol_l, sizeof(vol_l));
 		} else {
 			if (vh_freq > 0 && vh_freq < 2500) {
-				snprintf(vh_freq_name, 20, "opp@%lu", vh_freq * 1000000);
+				snprintf(vh_freq_name, 20, "opp@%lu", (long unsigned int)vh_freq * 1000000);
 				fdt_set_name(buf, node, vh_freq_name);
 			}
 			fdt_setprop(buf, node, "opp-microvolt", vol_h, sizeof(vol_h));

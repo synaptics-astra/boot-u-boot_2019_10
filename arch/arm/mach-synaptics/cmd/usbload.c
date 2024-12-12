@@ -95,7 +95,7 @@ static int do_usbload(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 		return ret;
 	}
 
-	invalidate_dcache_range(buff, buff + sizeof(u32));
+	invalidate_dcache_range((unsigned long)buff, (unsigned long)buff + sizeof(u32));
 	buff_addr = (u64)buff;
 	img_size = *(u32 *)buff_addr;
 	while (!img_size && retry_bm) {
