@@ -307,14 +307,14 @@
 				status = "disabled";
 			};
 		};
-/*
+
 		usbc0: usbconsole {
 			compatible = "usbconsole";
-			rxbuf = <0xF7A45000 0x800>;
-			txbuf = <0xF7A45800 0x800>;
+			rxbuf = <0xF9213000 0x800>;
+			txbuf = <0xF9213800 0x800>;
 			status = "disabled";
 		};
-*/
+
 		spi0: spi@e82c00 {
 			compatible = "synaptics,dw-spi";
 			#address-cells = <1>;
