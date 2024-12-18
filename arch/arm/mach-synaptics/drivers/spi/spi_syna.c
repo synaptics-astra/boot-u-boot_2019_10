@@ -77,6 +77,7 @@ struct syna_spi_platdata {
 	struct syna_spi_regs *reg;
 	unsigned int ref_clock_hz;
 	unsigned int max_write_size;
+	unsigned int max_read_size;
 	unsigned char wbuffer[260];
 	int wnum;
 	int rnum;
@@ -435,6 +436,7 @@ static int syna_spi_child_pre_probe(struct udevice *dev)
 	 * once! The limit is typically 64 bytes.
 	 */
 	slave->max_write_size = plat->max_write_size;
+	slave->max_read_size = plat->max_read_size;
 
 	return 0;
 }
@@ -443,7 +445,7 @@ static int syna_spi_ofdata_to_platdata(struct udevice *bus)
 {
 	int ret;
 	struct syna_spi_platdata *plat = dev_get_platdata(bus);
-	u32 freq, mxwsz;
+	u32 freq, mxwsz, mxrsz;
 
 	plat->reg = (struct syna_spi_regs *)dev_read_addr(bus);
 
@@ -461,6 +463,14 @@ static int syna_spi_ofdata_to_platdata(struct udevice *bus)
 		plat->max_write_size = SPI_TX_MAX_DATA_LEN - MAX_SPI_CMD_LEN;
 	} else {
 		plat->max_write_size = mxwsz;
+	}
+
+	ret = dev_read_u32(bus, "max-read-size", &mxrsz);
+	if (ret) {
+		debug("Set default max read size %d\n", SPI_RX_MAX_DATA_LEN - MAX_SPI_CMD_LEN);
+		plat->max_read_size = SPI_RX_MAX_DATA_LEN - MAX_SPI_CMD_LEN;
+	} else {
+		plat->max_read_size = mxrsz;
 	}
 
 	plat->wnum = 0;
