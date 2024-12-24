@@ -31,6 +31,8 @@
 #include "mem_init.h"
 #include "tee_client.h"
 
+#include <linux/mtd/mtd.h>
+
 #define GENX_IMAGE_HEADER_LINUX_SIZE 336
 #define IMAGE_TYPE_LINUX_KERNEL 0x21
 #define LINUX_KERNEL_ADDR 0x7c00000
@@ -60,29 +62,61 @@ enum boot_type_t {
 static int read_image(enum boot_type_t boot_type, const char *pt_name,
 	u32 offset, unsigned char *buff, unsigned int read_bytes)
 {
+	struct mtd_info *mtd = NULL;
+	size_t read;
+	loff_t start;
+	int ret = -1;
+
 	switch (boot_type) {
 #ifdef CONFIG_MMC
 	case BOOT_TYPE_MMC:
 		fb_mmc_flash_read(pt_name, buff, read_bytes);
+		ret = 0;
 		break;
 #endif
+
+#ifdef CONFIG_SPI_FLASH_MTD
 	case BOOT_TYPE_SPI:
-		if (offset + read_bytes < SYNA_SPI_RANGE) {
-			memcpy(buff, (void *)(uintptr_t)(SYNA_SPI_BASE + offset), read_bytes);
-		} else {
-			printf("%s, SPI read error. offset=%x size=%x\n", __func__,
-				offset, read_bytes);
-			return -1;
+		mtd = get_mtd_device(NULL, 0);
+		if (IS_ERR_OR_NULL(mtd)) {
+			puts("\nno devices available\n");
+			goto spi_out;
 		}
+
+		if (pt_name) {
+			disk_partition_t info;
+
+			if (syna_mtdparts_get_info_by_name(mtd, pt_name, &info) == -1) {
+				printf("cannot find partition: '%s'\n", pt_name);
+				goto spi_out;
+			}
+			start = info.start * info.blksz;
+		} else {
+			start = offset;
+		}
+		ret = mtd_read(mtd, start, read_bytes, &read, buff);
+		if ((ret && ret != -EUCLEAN) || read != read_bytes) {
+			printf("%s: read() failed for block at 0x%llx: %d\n",
+			       mtd->name, start, ret);
+			goto spi_out;
+		}
+
+spi_out:
+		if (!IS_ERR_OR_NULL(mtd))
+			put_mtd_device(mtd);
+
 		break;
+#endif
+
 	case BOOT_TYPE_RAM:
 		memcpy((void *)buff, (void *)(uintptr_t)offset, read_bytes);
+		ret = 0;
 		break;
 	default:
-		return -1;
+		;
 	}
 
-	return 0;
+	return ret;
 }
 
 static void *load_android_image(enum boot_type_t boot_type, const char *pt_name,
@@ -186,6 +220,7 @@ static int do_syna_boot(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[
 	unsigned char *bootimg_hdr =  NULL;
 	int ab_mode = BOOTSEL_INVALID;
 	const char *pt_name = NULL;
+	u32 try_ab = 0;
 	u32 offset = 0;
 
 	if (argc < 2)
@@ -203,9 +238,25 @@ static int do_syna_boot(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[
 			run_command("reset", 0);
 		}
 		pt_name = (ab_mode == BOOTSEL_A) ?  KERNEL_A_NAME : KERNEL_B_NAME;
+		try_ab = 1;
 		break;
 
 	case BOOT_TYPE_SPI:
+		if (argc == 2) {
+			ab_mode = get_current_slot();
+			if (ab_mode != BOOTSEL_A && ab_mode != BOOTSEL_B) {
+				printf("No bootable slots found for image loading, spinning...!!\n");
+				run_command("reset", 0);
+			}
+			pt_name = (ab_mode == BOOTSEL_A) ?  KERNEL_A_NAME : KERNEL_B_NAME;
+			try_ab = 1;
+		} else if (argc == 3) {
+			offset = simple_strtoul(argv[2], NULL, 16);
+		} else {
+			goto out;
+		}
+		break;
+
 	case BOOT_TYPE_RAM:
 		if (argc != 3)
 			goto out;
@@ -224,17 +275,13 @@ static int do_syna_boot(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[
 
 retry_image_load:
 	bootimg_hdr = load_android_image(boot_type, pt_name, offset, buff);
-	if (!bootimg_hdr) {
-		if (boot_type == BOOT_TYPE_MMC) {
-			if (try_abmode(ab_mode)) {
-				printf("Invalid slot_%s boot image! reset to backup image...\n", ab_mode ? "b" : "a");
-				run_command("reset", 0);
-			} else {
-				printf("Failed to load slot_%s boot image! Retry again...\n", ab_mode ? "b" : "a");
-				goto retry_image_load;
-			}
+	if (!bootimg_hdr && try_ab) {
+		if (try_abmode(ab_mode)) {
+			printf("Invalid slot_%s boot image! reset to backup image...\n", ab_mode ? "b" : "a");
+			run_command("reset", 0);
 		} else {
-			goto out;
+			printf("Failed to load slot_%s boot image! Retry again...\n", ab_mode ? "b" : "a");
+			goto retry_image_load;
 		}
 	}
 
@@ -261,10 +308,13 @@ static int do_bootspi(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 	char cmd[32];
 	u32 spi_addr = DEFAULT_SPI_ADDR;
 
-	if (argc == 2)
+	if (argc == 2) {
 		spi_addr = simple_strtoul(argv[1], NULL, 16);
+		snprintf(cmd, sizeof(cmd), "syna_boot spi 0x%x", spi_addr ? spi_addr : DEFAULT_SPI_ADDR);
+	} else {
+		snprintf(cmd, sizeof(cmd), "syna_boot spi");
+	}
 
-	snprintf(cmd, sizeof(cmd), "syna_boot spi 0x%x", spi_addr ? spi_addr : DEFAULT_SPI_ADDR);
 	return run_command(cmd, 0);
 }
 #endif
