@@ -139,7 +139,53 @@ static int write_bootctrl_metadata(void *p_bootctrl)
 
 	return 0;
 #else
-	return -1;
+	disk_partition_t info;
+	loff_t start;
+	size_t write_len;
+	size_t write;
+	int ret = -1;
+	struct erase_info erase_op = {};
+	struct mtd_info *mtd = get_mtd_device(NULL, 0);
+
+	if (IS_ERR_OR_NULL(mtd)) {
+		puts("\nno devices available\n");
+		goto out;
+	}
+
+	char *partition_name = "misc";
+
+	if (syna_mtdparts_get_info_by_name(mtd, partition_name, &info) == -1) {
+		printf("cannot find partition: '%s'\n", partition_name);
+		goto out;
+	}
+	start = (info.start * info.blksz) + 4096;
+	write_len = sizeof(misc_boot_ctrl_t);
+
+	erase_op.mtd = mtd;
+	erase_op.addr = (start & (~(mtd->erasesize - 1)));
+	erase_op.len = mtd->erasesize;
+	erase_op.scrub = 0;
+
+	ret = mtd_erase(mtd, &erase_op);
+	if (ret) {
+		printf("%s: erase() failed for block at 0x%llx: %d\n",
+		       mtd->name, erase_op.addr, ret);
+		goto out;
+	}
+
+	ret = mtd_write(mtd, start, write_len, &write, p_bootctrl);
+	if (ret || write != write_len) {
+		printf("%s: write() failed for block at 0x%llx: %d\n",
+		       mtd->name, start, ret);
+		goto out;
+	}
+	ret = 0;
+
+out:
+	if (!IS_ERR_OR_NULL(mtd))
+		put_mtd_device(mtd);
+
+	return ret;
 #endif
 }
 
@@ -186,7 +232,40 @@ static int get_bootctrl_metadata(void *p_bootctrl)
 
 	return 0;
 #else
-	return -1;
+	disk_partition_t info;
+	loff_t start;
+	int ret = -1;
+	struct mtd_info *mtd = get_mtd_device(NULL, 0);
+	size_t read;
+
+	if (IS_ERR_OR_NULL(mtd)) {
+		puts("\nno devices available\n");
+		return 1;
+	}
+
+	char *partition_name = "misc";
+
+	if (syna_mtdparts_get_info_by_name(mtd, partition_name, &info) == -1) {
+		printf("cannot find partition: '%s'\n", partition_name);
+		goto out;
+	}
+
+	start = (info.start * info.blksz) + 4096;
+	ret = mtd_read(mtd, start, sizeof(misc_boot_ctrl_t), &read, p_bootctrl);
+
+	if ((ret && ret != -EUCLEAN) || read != sizeof(misc_boot_ctrl_t)) {
+		printf("%s: read() failed for block at 0x%llx: %d\n",
+		       mtd->name, start, ret);
+		goto out;
+	}
+
+	ret = 0;
+
+out:
+	if (!IS_ERR_OR_NULL(mtd))
+		put_mtd_device(mtd);
+
+	return ret;
 #endif
 }
 
