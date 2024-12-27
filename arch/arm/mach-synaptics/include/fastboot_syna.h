@@ -35,3 +35,8 @@ void fb_mmc_flash_read(const char *cmd, void *read_buffer, unsigned int read_byt
 int f_mmc_save_part_table(int mmc_dev);
 int f_mmc_get_hwpart_from_table(const char *part_name);
 int f_mmc_get_part_from_table(const char *part_name);
+
+#ifdef CONFIG_SYNA_SPI_SUBOOT
+struct mtd_info *fb_spi_setup_mtd_dev(void);
+int syna_mtdparts_get_info_by_name(struct mtd_info *mtd, const char *name, disk_partition_t *info);
+#endif

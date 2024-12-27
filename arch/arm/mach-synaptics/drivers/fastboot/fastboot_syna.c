@@ -26,9 +26,20 @@
 #include <common.h>
 #include <div64.h>
 #include <malloc.h>
-#include "mmc.h"
 #include "misc_syna.h"
 #include "fastboot_syna.h"
+#include <dm/device.h>
+#include <dm/device-internal.h>
+
+#ifdef CONFIG_SPI_FLASH_MTD
+#include <linux/mtd/mtd.h>
+#include <spi.h>
+#include <spi_flash.h>
+#endif
+
+#ifdef CONFIG_MMC
+#include "mmc.h"
+#endif
 
 #define BOOTCTRL_MAGIC				0x42424100
 #define BOOT_CONTROL_VERSION		1
@@ -74,7 +85,9 @@ struct emmc_part {
 	disk_partition_t info;
 };
 
+#ifdef CONFIG_MMC
 static struct emmc_part *emmc_part_table;
+#endif
 
 static bool is_valid_bootctrl(void *p_bootctrl)
 {
@@ -316,6 +329,7 @@ int try_abmode(int abmode_sel)
 	return 1;
 }
 
+#ifdef CONFIG_MMC
 static struct part_driver *f_part_driver_lookup_type(struct blk_desc *dev_desc)
 {
 	struct part_driver *drv =
@@ -424,7 +438,6 @@ static void read_raw_image_from_offset(struct blk_desc *dev_desc, disk_partition
 	}
 }
 
-#ifdef CONFIG_MMC
 int f_mmc_get_part_info(int mmc_dev, const char *part_name,
 			disk_partition_t *part_info)
 {
@@ -572,6 +585,39 @@ void fb_mmc_flash_read(const char *cmd, void *read_buffer,
 		       unsigned int read_bytes)
 {
 	fb_mmc_flash_read_from_offset(cmd, read_buffer, read_bytes, 0);
+}
+#endif
+
+#ifdef CONFIG_SPI_FLASH_MTD
+
+static struct spi_flash *flash;
+
+struct mtd_info *fb_spi_setup_mtd_dev(void)
+{
+	struct udevice *new, *bus_dev;
+	int ret;
+
+	if (flash)
+		return &flash->mtd;
+
+	ret = spi_find_bus_and_cs(CONFIG_SF_DEFAULT_BUS, CONFIG_SF_DEFAULT_CS, &bus_dev, &new);
+	if (!ret)
+		device_remove(new, DM_REMOVE_NORMAL);
+
+	ret = spi_flash_probe_bus_cs(CONFIG_SF_DEFAULT_BUS, CONFIG_SF_DEFAULT_CS,
+				     CONFIG_SF_DEFAULT_SPEED, CONFIG_SF_DEFAULT_MODE, &new);
+	if (ret) {
+		printf("Failed to initialize SPI flash at %u:%u (error %d)\n",
+		       CONFIG_SF_DEFAULT_BUS, CONFIG_SF_DEFAULT_CS, ret);
+		return NULL;
+	}
+
+	flash = dev_get_uclass_priv(new);
+
+	if (flash)
+		return &flash->mtd;
+
+	return NULL;
 }
 #endif
 
