@@ -332,6 +332,7 @@ static int dwcmshc_sdhci_execute_tuning(struct mmc *mmc, u8 opcode)
 	struct mmc_cmd cmd;
 	struct mmc_data data;
 	struct sdhci_host *host = dev_get_priv(mmc->dev);
+	struct dwcmshc_sdhci_plat *plat = dev_get_platdata(mmc->dev);
 	char tuning_loop_counter = SDHCI_TUNING_LOOP_COUNT;
 	u32 timeout = 100;
 	u32 offset, val;
@@ -348,9 +349,9 @@ static int dwcmshc_sdhci_execute_tuning(struct mmc *mmc, u8 opcode)
 	offset += PHY_AT_CTRL_R_REG_OFFSET;
 
 	val = sdhci_readl(host, offset);
-	val &= ~SWIN_TH_EN;
-	val &= ~RPT_TUNE_ERR;
-	val |= AT_EN;
+	val &= ~(RPT_TUNE_ERR | SWIN_TH_EN | AT_EN);
+	if (plat->mmc_type == MMC_VERSION_MMC)
+		val |= AT_EN;
 	val |= TUNE_CLK_STOP_EN;
 	val |= 0x3 << PRE_CHANGE_DLY_SFT;
 	val |= 0x3 << POST_CHANGE_DLY_SFT;
