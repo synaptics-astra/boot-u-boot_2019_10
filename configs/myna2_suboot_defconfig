@@ -154,7 +154,7 @@ CONFIG_VIDEO_SYNA=y
 CONFIG_PANEL_CFG="haier_800_1280"
 CONFIG_USE_PREBOOT=y
 CONFIG_PREBOOT="show_logo;"
-
+CONFIG_OF_LIBFDT_OVERLAY=y
 #
 # Boot limit/count for altbootcmd
 #
