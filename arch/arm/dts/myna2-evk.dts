@@ -17,7 +17,7 @@
 
 	memory {
 		device_type = "memory";
-		reg = <0 0x04A00000 0 0x3A200000>;
+		reg = <0 0 0 0x80000000>;
 	};
 
 	chosen {
