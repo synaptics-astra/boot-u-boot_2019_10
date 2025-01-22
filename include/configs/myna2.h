@@ -56,7 +56,7 @@
 
 #define CONFIG_SYS_INIT_SP_ADDR		(CONFIG_SYS_TEXT_BASE - (2 << 20))
 
-#define CONFIG_SYS_BOOTM_LEN	(32 << 20)
+#define CONFIG_SYS_BOOTM_LEN	(64 << 20)
 
 #define CONFIG_GICV2
 #define GICD_BASE       0xf7901000
