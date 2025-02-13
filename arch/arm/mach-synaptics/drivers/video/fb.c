@@ -69,19 +69,18 @@ int syna_parse_lcdc_dt(struct udevice *dev)
 	UINT32 value;
 	ofnode node;
 
-	node = dev_read_subnode(dev, "lcdc_panel");
-	if (!ofnode_valid(node) || !ofnode_is_available(node)) {
-		debug("lcdc_panel subnode not found\n");
-		return 0;
-	}
-
 	priv->lcdc_config_data = malloc(sizeof(struct lcdc_config));
 	if (!priv->lcdc_config_data) {
 		printf("No memory for lcdc_config_data\n");
 		return -ENOMEM;
 	}
-
 	dev_read_u32(dev, "irqno", &priv->lcdc_config_data->irqno);
+
+	node = dev_read_subnode(dev, "lcdc_panel");
+	if (!ofnode_valid(node) || !ofnode_is_available(node)) {
+		debug("lcdc_panel subnode not found\n");
+		return 0;
+	}
 
 	pTimingInfo = &priv->lcdc_config_data->pTimingInfo[DISPLAY_TYPE_TFT];
 
@@ -269,15 +268,15 @@ int syna_read_config(struct udevice *dev)
 	priv->vpp_config_param.disp2_outformat = dev_read_u32_default(dev,
 						"disp2-busformat", 0);
 
-	ret = syna_parse_vpp_dsi_dt(dev);
-	if (ret) {
-		printf("Error parsing DSI DT\n");
-		return ret;
-	}
-
 	ret = syna_parse_lcdc_dt(dev);
 	if (ret) {
 		printf("Error parsing LCDC DT\n");
+		return ret;
+	}
+
+	ret = syna_parse_vpp_dsi_dt(dev);
+	if (ret) {
+		printf("Error parsing DSI DT\n");
 		return ret;
 	}
 
