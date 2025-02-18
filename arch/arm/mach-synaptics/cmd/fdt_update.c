@@ -50,7 +50,7 @@
 #define ROOTFS_A "rootfs_a"
 #define ROOTFS_B "rootfs_b"
 
-#define FDTO_SIZE 0x1000
+#define FDTO_SIZE 0x2000
 
 enum {
 	FDT_UPDATE_TZ = BIT(0),
