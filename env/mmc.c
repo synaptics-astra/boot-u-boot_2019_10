@@ -50,8 +50,7 @@ static inline int mmc_offset_try_partition(const char *str, s64 *val)
 #ifdef CONFIG_ARCH_SYNAPTICS
 	char dev_hwpart_str[5];
 	int dev = mmc_get_env_dev();
-	struct mmc *mmc = find_mmc_device(dev);
-	uint part = mmc_get_env_part(mmc);
+	uint part = mmc_get_env_part((struct mmc*)str);
 
 	snprintf(dev_hwpart_str, sizeof(dev_hwpart_str), "%d.%d", dev, part);
 	ret = blk_get_device_by_str("mmc", dev_hwpart_str, &desc);
@@ -163,7 +162,7 @@ __weak int mmc_get_env_dev(void)
 __weak uint mmc_get_env_part(struct mmc *mmc)
 {
 #ifdef CONFIG_ARCH_SYNAPTICS
-	return get_mmc_part_by_name(mmc_get_env_dev(), ENV_MMC_PART_NAME);
+	return get_mmc_part_by_name(mmc_get_env_dev(), (const char*)mmc);
 #else
 	return CONFIG_SYS_MMC_ENV_PART;
 #endif
