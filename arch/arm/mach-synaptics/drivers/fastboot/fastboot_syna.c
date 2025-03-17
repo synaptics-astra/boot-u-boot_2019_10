@@ -31,14 +31,17 @@
 #include <dm/device.h>
 #include <dm/device-internal.h>
 
+#ifdef CONFIG_MMC
+#include "mmc.h"
+#define CONFIG_MISC_IN_MMC 1
+#endif
+
 #ifdef CONFIG_SPI_FLASH_MTD
 #include <linux/mtd/mtd.h>
 #include <spi.h>
 #include <spi_flash.h>
-#endif
-
-#ifdef CONFIG_MMC
-#include "mmc.h"
+#undef CONFIG_MISC_IN_MMC
+#define CONFIG_MISC_IN_SPI 1
 #endif
 
 #define BOOTCTRL_MAGIC				0x42424100
@@ -103,7 +106,7 @@ static bool slot_is_bootable(misc_slot_metadata_t *p_slot)
 
 static int write_bootctrl_metadata(void *p_bootctrl)
 {
-#ifdef CONFIG_MMC
+#ifdef CONFIG_MISC_IN_MMC
 	if (!p_bootctrl) {
 		printf("ERROR: invalid bootctrl metadata for write !\n");
 		return -1;
@@ -191,7 +194,7 @@ out:
 
 static int get_bootctrl_metadata(void *p_bootctrl)
 {
-#ifdef CONFIG_MMC
+#ifdef CONFIG_MISC_IN_MMC
 	if (!p_bootctrl) {
 		printf("Error: invalid parameter p_bootctrl !\n");
 		return -1;

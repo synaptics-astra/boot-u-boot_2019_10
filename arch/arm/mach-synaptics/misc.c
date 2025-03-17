@@ -32,7 +32,7 @@
 
 int get_mmc_boot_dev(void)
 {
-#ifdef CONFIG_SYNA_SUBOOT
+#ifdef CONFIG_SYNA_MMC_SUBOOT
 	static int mmc_flash_dev = -1;
 	u32 boot_strap, boot_source;
 
