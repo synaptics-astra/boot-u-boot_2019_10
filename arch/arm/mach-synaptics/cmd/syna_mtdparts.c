@@ -39,6 +39,8 @@
 #define CRC32_SIZE      (4)
 
 #define SPI_VT_OFFSET 0x7F800
+#define SPI_BOOT_PART_NUM 2
+#define SPI_BOOT_PART_SIZE 0x200000
 
 struct ver_table_t {
 	int num;
@@ -88,7 +90,7 @@ int parse_version_table(u8 *buff)
 
 	/* check calculated version table size*/
 	if (vt_size >= 2048) {
-		printf("ERROR: vt_size is too big %d!!!\n", vt_size);
+		debug("ERROR: vt_size is too big %d!!!\n", vt_size);
 		return -2;
 	}
 
@@ -122,22 +124,25 @@ int parse_version_table(u8 *buff)
 static int get_partition_info(struct mtd_info *mtd)
 {
 	size_t read;
-	int ret = -1;
+	int ret = -1, i = 0;
 	u8 *buff = malloc(CLEAR_VT_SIZE);
 
 	if (!buff)
 		goto out;
 
-	ret = mtd_read(mtd, SPI_VT_OFFSET, CLEAR_VT_SIZE, &read, buff);
-	if (ret) {
-		printf("read partition info error\n");
-		goto out;
-	}
+	for (i = 0; i < SPI_BOOT_PART_NUM; i++) {
+		ret = mtd_read(mtd, i * SPI_BOOT_PART_SIZE + SPI_VT_OFFSET, CLEAR_VT_SIZE, &read, buff);
+		if (ret) {
+			debug("read partition info error\n");
+			continue;
+		}
 
-	ret = parse_version_table(buff);
-	if (ret) {
-		printf("parse partition info error\n");
-		goto out;
+		ret = parse_version_table(buff);
+		if (ret) {
+			debug("parse partition info error\n");
+			continue;
+		}
+		break;
 	}
 
 out:
