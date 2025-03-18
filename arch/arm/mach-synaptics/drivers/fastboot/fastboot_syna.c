@@ -304,7 +304,7 @@ int get_current_slot(void)
 
 	if (get_bootctrl_metadata((void *)&bctrl)) {
 		printf("Error: fail to get bootctrl.metadata !\n");
-		goto out;
+		return get_boot_slot();
 	}
 
 	if (is_valid_bootctrl((void *)&bctrl)) {
