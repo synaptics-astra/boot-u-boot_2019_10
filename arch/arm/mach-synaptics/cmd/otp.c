@@ -45,7 +45,9 @@ static int do_otp(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 
 	arm_smccc_smc(SYNA_SIP_SMC64_OTP_PROGRAM, data_addr, data_size, 0, 0, 0, 0, 0, &res);
 
-	return 0;
+	printf("otp operation %s\n", res.a0 == 0 ? "succeed" : "failed");
+
+	return res.a0 == 0 ? CMD_RET_SUCCESS : CMD_RET_FAILURE;
 }
 
 static char otp_help[] =
