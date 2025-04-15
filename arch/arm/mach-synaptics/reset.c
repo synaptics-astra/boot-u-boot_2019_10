@@ -171,3 +171,10 @@ void reset_cpu(unsigned long ignored)
 	while (1)
 		;
 }
+
+void reset_misc(void)
+{
+#if CONFIG_IS_ENABLED(CMD_SF)
+	run_command("sf remove", 0);
+#endif
+}
