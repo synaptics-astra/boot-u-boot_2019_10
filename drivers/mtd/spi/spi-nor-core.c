@@ -2447,6 +2447,15 @@ static int spi_nor_soft_reset(struct spi_nor *nor)
 }
 #endif /* CONFIG_SPI_FLASH_SOFT_RESET */
 
+int spi_nor_remove(struct spi_nor *nor)
+{
+#ifdef CONFIG_SPI_FLASH_SOFT_RESET
+	return spi_nor_soft_reset(nor);
+#endif
+
+	return 0;
+}
+
 int spi_nor_scan(struct spi_nor *nor)
 {
 	struct spi_nor_flash_parameter params;
