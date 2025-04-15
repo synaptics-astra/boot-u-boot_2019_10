@@ -34,6 +34,8 @@
 
 #define DEFAULT_READY_WAIT_JIFFIES		(40UL * HZ)
 
+#define SPI_NOR_SRST_SLEEP_LEN			200
+
 static int spi_nor_read_write_reg(struct spi_nor *nor, struct spi_mem_op
 		*op, void *buf)
 {
@@ -2405,6 +2407,45 @@ static int spi_nor_init(struct spi_nor *nor)
 
 	return 0;
 }
+
+#ifdef CONFIG_SPI_FLASH_SOFT_RESET
+/**
+ * spi_nor_soft_reset() - perform the JEDEC Software Reset sequence
+ * @nor:	the spi_nor structure
+ *
+ * This function can be used to switch from Octal DTR mode to legacy mode on a
+ * flash that supports it. The soft reset is executed in Octal DTR mode.
+ *
+ * Return: 0 for success, -errno for failure.
+ */
+static int spi_nor_soft_reset(struct spi_nor *nor)
+{
+	int ret;
+
+	ret = nor->write_reg(nor, SPINOR_OP_SRSTEN, NULL, 0);
+	if (ret < 0) {
+		dev_dbg(nor->dev,
+			"failed to write SRSTEN register\n");
+		return -EINVAL;
+	}
+
+	ret = nor->write_reg(nor, SPINOR_OP_SRST, NULL, 0);
+	if (ret < 0) {
+		dev_dbg(nor->dev,
+			"failed to write SRST register\n");
+		return -EINVAL;
+	}
+
+	/*
+	 * Software Reset is not instant, and the delay varies from flash to
+	 * flash. Looking at a few flashes, most range somewhere below 100
+	 * microseconds. So, wait for 200ms just to be sure.
+	 */
+	udelay(SPI_NOR_SRST_SLEEP_LEN);
+
+	return 0;
+}
+#endif /* CONFIG_SPI_FLASH_SOFT_RESET */
 
 int spi_nor_scan(struct spi_nor *nor)
 {
