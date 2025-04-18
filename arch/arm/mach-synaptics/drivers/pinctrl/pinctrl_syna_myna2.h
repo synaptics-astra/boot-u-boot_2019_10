@@ -47,7 +47,7 @@ static const struct syna_desc_group myna2_soc_pinctrl_groups[] = {
 			SYNA_PINCTRL_FUNC(0x3, "i2s4"), /* DO */
 			SYNA_PINCTRL_FUNC(0x5, "io3p3_for_n")),
 	SYNA_PINCTRL_GROUP("TW1_SDA", 0x0, 0x3, 0x09,
-			   SYNA_PINCTRL_FUNC(0x0, "tw1"), /* SCL */
+			   SYNA_PINCTRL_FUNC(0x0, "tw1"), /* SDA */
 			SYNA_PINCTRL_FUNC(0x1, "gpio"), /* GPIO13 */
 			SYNA_PINCTRL_FUNC(0x3, "i2s4"), /* DI */
 			SYNA_PINCTRL_FUNC(0x5, "por_vddsoc_rstb")),
@@ -92,11 +92,11 @@ static const struct syna_desc_group myna2_soc_pinctrl_groups[] = {
 			SYNA_PINCTRL_FUNC(0x7, "syspll0")), /* CLKO */
 	SYNA_PINCTRL_GROUP("SPI1_SDI", 0x4, 0x3, 0x06,
 			   SYNA_PINCTRL_FUNC(0x0, "spi1"), /* SDI */
-			SYNA_PINCTRL_FUNC(0x1, "gpio"), /* GPIO44 */
+			SYNA_PINCTRL_FUNC(0x1, "gpio"), /* GPIO9 */
 			SYNA_PINCTRL_FUNC(0x7, "syspll1")), /* CLKO */
 	SYNA_PINCTRL_GROUP("SPI1_SCLK", 0x4, 0x3, 0x09,
 			   SYNA_PINCTRL_FUNC(0x0, "spi1"), /* SCLK */
-			SYNA_PINCTRL_FUNC(0x1, "gpio")), /* GPIO9 */
+			SYNA_PINCTRL_FUNC(0x1, "gpio")), /* GPIO8 */
 	SYNA_PINCTRL_GROUP("TW2_SCL", 0x4, 0x3, 0x0c,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO37 */
 			SYNA_PINCTRL_FUNC(0x1, "tw2"), /* SCL */
@@ -104,13 +104,13 @@ static const struct syna_desc_group myna2_soc_pinctrl_groups[] = {
 			SYNA_PINCTRL_FUNC(0x3, "rgmii")), /* rgmiib_MDC */
 	SYNA_PINCTRL_GROUP("TW2_SDA", 0x4, 0x3, 0x0f,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO38 */
-			SYNA_PINCTRL_FUNC(0x1, "tw2"), /* SCL */
+			SYNA_PINCTRL_FUNC(0x1, "tw2"), /* SDA */
 			SYNA_PINCTRL_FUNC(0x2, "key"), /* ROW1 */
 			SYNA_PINCTRL_FUNC(0x3, "rgmii"), /* rgmiib_MDIO */
 			SYNA_PINCTRL_FUNC(0x7, "phy")), /* DBG15 */
 	SYNA_PINCTRL_GROUP("SPI2_SS0n", 0x4, 0x3, 0x12,
-			   SYNA_PINCTRL_FUNC(0x0, "spio"), /* SS0n */
-			SYNA_PINCTRL_FUNC(0x1, "gpio")), /*  GPIO30 */
+			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO30 */
+			SYNA_PINCTRL_FUNC(0x1, "spi2")), /* SS0n  */
 	SYNA_PINCTRL_GROUP("SPI2_SS1n", 0x4, 0x3, 0x15,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO31 */
 			SYNA_PINCTRL_FUNC(0x1, "spi2"), /*  SS1n*/
@@ -132,16 +132,16 @@ static const struct syna_desc_group myna2_soc_pinctrl_groups[] = {
 			SYNA_PINCTRL_FUNC(0x7, "phy")), /* DBG13 */
 
 	SYNA_PINCTRL_GROUP("SPI2_SDO", 0x8, 0x3, 0x00,
-			   SYNA_PINCTRL_FUNC(0x0, "spi2"), /*  SDO*/
-			SYNA_PINCTRL_FUNC(0x1, "gpio"), /* GPIO34 */
+			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /*  GPIO34 */
+			SYNA_PINCTRL_FUNC(0x1, "spi2"), /* SDO */
 			SYNA_PINCTRL_FUNC(0x7, "mempll")), /* CLKO */
 	SYNA_PINCTRL_GROUP("SPI2_SCLK", 0x8, 0x3, 0x03,
-			   SYNA_PINCTRL_FUNC(0x0, "spi2"), /* SCLK */
-			SYNA_PINCTRL_FUNC(0x1, "gpio"), /* GPIO35 */
+			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO35 */
+			SYNA_PINCTRL_FUNC(0x1, "spi2"), /* SCLK */
 			SYNA_PINCTRL_FUNC(0x7, "dbg")), /* CLKO */
 	SYNA_PINCTRL_GROUP("SPI2_SDI", 0x8, 0x3, 0x06,
-			   SYNA_PINCTRL_FUNC(0x0, "spi2"), /* SDI */
-			SYNA_PINCTRL_FUNC(0x1, "gpio"), /* GPIO36 */
+			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO36 */
+			SYNA_PINCTRL_FUNC(0x1, "spi2"), /* SDI */
 			SYNA_PINCTRL_FUNC(0x7, "cpupll")), /* CLKO */
 	SYNA_PINCTRL_GROUP("TW3_SCL", 0x8, 0x3, 0x09,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO41 */
@@ -158,13 +158,13 @@ static const struct syna_desc_group myna2_soc_pinctrl_groups[] = {
 	SYNA_PINCTRL_GROUP("URT1_RXD", 0x8, 0x3, 0x0f,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO39 */
 			SYNA_PINCTRL_FUNC(0x2, "urt1a"), /* RXD */
-			SYNA_PINCTRL_FUNC(0x3, "key"), /* key */
+			SYNA_PINCTRL_FUNC(0x3, "key"), /* ROW2 */
 			SYNA_PINCTRL_FUNC(0x4, "gpio_trig"), /* TRIG[3] */
 			SYNA_PINCTRL_FUNC(0x7, "phy")), /* DBG5 */
 	SYNA_PINCTRL_GROUP("URT1_TXD", 0x8, 0x3, 0x12,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO40 */
 			SYNA_PINCTRL_FUNC(0x2, "urt1a"), /* TXD */
-			SYNA_PINCTRL_FUNC(0x3, "key"), /* key */
+			SYNA_PINCTRL_FUNC(0x3, "key"), /* ROW3 */
 			SYNA_PINCTRL_FUNC(0x7, "phy")), /* DBG4 */
 	SYNA_PINCTRL_GROUP("PWM0", 0x8, 0x3, 0x15,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO46 */
@@ -174,12 +174,11 @@ static const struct syna_desc_group myna2_soc_pinctrl_groups[] = {
 	SYNA_PINCTRL_GROUP("PWM1", 0x8, 0x3, 0x18,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO45 */
 			SYNA_PINCTRL_FUNC(0x1, "pwm"), /* PWM[1] */
-			SYNA_PINCTRL_FUNC(0x2, "key"), /* ROW3 */
 			SYNA_PINCTRL_FUNC(0x7, "phy")), /* DBG2 */
 	SYNA_PINCTRL_GROUP("PWM2", 0x8, 0x3, 0x1b,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO44 */
 			SYNA_PINCTRL_FUNC(0x1, "pwm"), /* PWM[2] */
-			SYNA_PINCTRL_FUNC(0x2, "key"), /* ROW2 */
+			SYNA_PINCTRL_FUNC(0x2, "key"), /* COL1 */
 			SYNA_PINCTRL_FUNC(0x7, "phy")), /* DBG1 */
 
 	SYNA_PINCTRL_GROUP("PWM3", 0xc, 0x3, 0x00,
@@ -190,10 +189,12 @@ static const struct syna_desc_group myna2_soc_pinctrl_groups[] = {
 	SYNA_PINCTRL_GROUP("GPIO_A0", 0xc, 0x3, 0x03,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO50 */
 			SYNA_PINCTRL_FUNC(0x1, "rgmii"), /* rgmiia_MDIO  */
+			SYNA_PINCTRL_FUNC(0x2, "pwm"), /* PWM[1]  */
 			SYNA_PINCTRL_FUNC(0x7, "phy")), /* DBG8 */
 	SYNA_PINCTRL_GROUP("GPIO_A1", 0xc, 0x3, 0x06,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO49 */
 			SYNA_PINCTRL_FUNC(0x1, "rgmii"), /* rgmiia_MDC  */
+			SYNA_PINCTRL_FUNC(0x2, "pwm"), /* PWM[2]  */
 			SYNA_PINCTRL_FUNC(0x7, "phy")), /* DBG9 */
 	SYNA_PINCTRL_GROUP("GPIO_A2", 0xc, 0x3, 0x09,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO48 */
@@ -216,7 +217,6 @@ static const struct syna_desc_group myna2_soc_pinctrl_groups[] = {
 	SYNA_PINCTRL_GROUP("SDIO_WP", 0xc, 0x3, 0x15,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO55 */
 			SYNA_PINCTRL_FUNC(0x1, "sdio"), /* WP */
-			SYNA_PINCTRL_FUNC(0x2, "key"), /* COL1 */
 			SYNA_PINCTRL_FUNC(0x3, "urt1b")), /* CTSn */
 	SYNA_PINCTRL_GROUP("NFALE", 0xc, 0x3, 0x18,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO52 */
@@ -233,7 +233,7 @@ static const struct syna_desc_group myna2_soc_pinctrl_groups[] = {
 			SYNA_PINCTRL_FUNC(0x1, "rgmii")), /* TXC */
 	SYNA_PINCTRL_GROUP("RGMIITD0", 0x10, 0x3, 0x06,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO_X19 */
-			SYNA_PINCTRL_FUNC(0x1, "rgmii")), /* TXD */
+			SYNA_PINCTRL_FUNC(0x1, "rgmii")), /* TXD[0] */
 	SYNA_PINCTRL_GROUP("RGMIITD1", 0x10, 0x3, 0x09,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO_X20 */
 			SYNA_PINCTRL_FUNC(0x1, "rgmii")), /* TXD[1] */
@@ -325,28 +325,30 @@ static const struct syna_desc_group myna2_soc_pinctrl_groups[] = {
 			SYNA_PINCTRL_FUNC(0x1, "pdm")), /* DI[1] */
 	SYNA_PINCTRL_GROUP("I2S3_DO", 0x18, 0x3, 0x0f,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO28 */
-			SYNA_PINCTRL_FUNC(0x3, "i2s3")), /* DO */
+			SYNA_PINCTRL_FUNC(0x1, "i2s3"), /* DO */
+			SYNA_PINCTRL_FUNC(0x4, "apll1"), /* CLKO */
+			SYNA_PINCTRL_FUNC(0x7, "aio")), /* DBG[2] */
 	SYNA_PINCTRL_GROUP("I2S3_LRCK", 0x18, 0x3, 0x12,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO26 */
-			SYNA_PINCTRL_FUNC(0x3, "i2s3")), /* LRCK */
+			SYNA_PINCTRL_FUNC(0x1, "i2s3")), /* LRCK */
 	SYNA_PINCTRL_GROUP("I2S3_BCLK", 0x18, 0x3, 0x15,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO27 */
-			SYNA_PINCTRL_FUNC(0x3, "i2s3")), /* BCLK*/
+			SYNA_PINCTRL_FUNC(0x1, "i2s3")), /* BCLK*/
 	SYNA_PINCTRL_GROUP("I2S3_DI", 0x18, 0x3, 0x18,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO29 */
-			SYNA_PINCTRL_FUNC(0x3, "i2s3"), /* DI */
+			SYNA_PINCTRL_FUNC(0x1, "i2s3"), /* DI */
 			SYNA_PINCTRL_FUNC(0x4, "vpll1")), /* CLKO */
 	SYNA_PINCTRL_GROUP("LCDD0", 0x18, 0x3, 0x1b,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO_X12 */
 			SYNA_PINCTRL_FUNC(0x1, "lcd"), /* LCDD0 */
 			SYNA_PINCTRL_FUNC(0x2, "key"), /* ROW6 */
-			SYNA_PINCTRL_FUNC(0x3, "tw1b")), /* SCL */
+			SYNA_PINCTRL_FUNC(0x3, "tw3b")), /* SCL */
 
 	SYNA_PINCTRL_GROUP("LCDD1", 0x1c, 0x3, 0x00,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO_X13 */
 			SYNA_PINCTRL_FUNC(0x1, "lcd"), /* LCDD1 */
 			SYNA_PINCTRL_FUNC(0x2, "key"), /* ROW7 */
-			SYNA_PINCTRL_FUNC(0x3, "tw1b")), /* SDA */
+			SYNA_PINCTRL_FUNC(0x3, "tw3b")), /* SDA */
 	SYNA_PINCTRL_GROUP("LCDD2", 0x1c, 0x3, 0x03,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO56 */
 			SYNA_PINCTRL_FUNC(0x1, "lcd")), /* LCDD2 */
@@ -439,12 +441,12 @@ static const struct syna_desc_group myna2_soc_pinctrl_groups[] = {
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO_X10 */
 			SYNA_PINCTRL_FUNC(0x1, "lcdgpio"), /* LCDGPIO3 */
 			SYNA_PINCTRL_FUNC(0x2, "key"), /* COL4 */
-			SYNA_PINCTRL_FUNC(0x1, "tw0b")), /* SCL */
+			SYNA_PINCTRL_FUNC(0x3, "sdio")), /* SDIOB_CDn */
 	SYNA_PINCTRL_GROUP("LCDGPIO4", 0x24, 0x3, 0x18,
 			   SYNA_PINCTRL_FUNC(0x0, "gpio"), /* GPIO_X11 */
 			SYNA_PINCTRL_FUNC(0x1, "lcdgpio"), /* LCDGPIO4 */
 			SYNA_PINCTRL_FUNC(0x2, "key"), /* COL5 */
-			SYNA_PINCTRL_FUNC(0x1, "tw0b")), /* SDA */
+			SYNA_PINCTRL_FUNC(0x3, "sdio")), /* SDIOB_WP */
 };
 
 static const struct syna_pinctrl_desc myna2_soc_pinctrl_data = {
