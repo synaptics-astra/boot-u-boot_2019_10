@@ -41,12 +41,26 @@
 #include <power/regulator.h>
 #include "video_bridge.h"
 #include "lt9611.h"
+#include "fastboot_syna.h"
 #include "misc_syna.h"
 
 #define READ_OF_NODE(key, param) {				\
-	ofnode_read_u32(node, #param, &value);			\
-	key = value;						\
+	prop = fdt_getprop(blob, offset, #param, &len);		\
+	if(!prop || (len < sizeof(u32))) {			\
+		printf("Cannot find property %s\n", #param);	\
+	} else	{						\
+		key = fdt32_to_cpu(prop[0]); 			\
+	}							\
 }
+
+#define FDTO_SIZE 0x1000
+#define FDT_MAX_SIZE 0x8000  /* Max size to increase FDT into - 32KB is usually enough */
+#define BASE_DTB_WORKING_MEMORY	0x10000000 /* Memory for overlay'd DTB - hopefully safe !?!*/
+
+#define ROOTFS_A "rootfs_a"
+#define ROOTFS_B "rootfs_b"
+
+#define DSI_PANEL_DTS_PATH	"/soc/drm/dsi_panel"
 DECLARE_GLOBAL_DATA_PTR;
 
 static avio_fastlogo_info fastlogo_display_info;
@@ -70,23 +84,96 @@ static int berlin_fb_flush(struct udevice *dev)
 	return MV_VPP_Display_Frame(priv, pVppBuf, DISPLAY_1);
 }
 
+extern int f_mmc_get_part_index(int mmc_dev, char *part_name);
+
+/* Function to overlay the uboot working FDT with the DTBO
+ * corresponding to the "dtbo" environment variable
+ * Need to call this as early in the uboot init stage as possible
+ */
+int setup_uboot_fdt_overlay(void)
+{
+	void *fdto_addr;
+	char cmd[512];
+	char *s;
+	int part_index, ret;
+	const void *blob = gd->fdt_blob;
+	void *new_fdt = (void *) BASE_DTB_WORKING_MEMORY;
+
+	s = env_get("dtbo");
+
+	if (!s) {
+		printf("no dtbo found, exit uboot fdt overlay!\n");
+		return -1;
+	}
+
+	fdto_addr = malloc(FDTO_SIZE);
+	if (!fdto_addr) {
+		printf("failed to malloc memory!\n");
+		return -1;
+	}
+
+	if (0 == get_current_slot())
+		part_index = f_mmc_get_part_index(get_mmc_active_dev(), ROOTFS_A);
+	else
+		part_index = f_mmc_get_part_index(get_mmc_active_dev(), ROOTFS_B);
+
+	sprintf(cmd, "ext4load mmc %x:%x %p /boot/%s", get_mmc_active_dev(), part_index, fdto_addr, s);
+	printf("Running new command: %s\n", cmd);
+	ret = run_command(cmd, 0);
+	if (ret) {
+		printf("failed to load fdto!\n");
+		goto err;
+	}
+
+	ret = fdt_open_into(blob, new_fdt, FDT_MAX_SIZE);
+	if (ret) {
+		printf("Failed to resize FDT: %s\n", fdt_strerror(ret));
+		goto err;
+	}
+
+	ret = fdt_overlay_apply(new_fdt, fdto_addr);
+	if (ret) {
+		printf("ERROR: Failed to apply overlay: %s\n", fdt_strerror(ret));
+		goto err;
+	}
+
+	/* Now the overlay applied successfully, update global blob*/
+	gd->fdt_blob = new_fdt;
+	printf("Overlay applied successfully at %p\n", gd->fdt_blob);
+err:
+	free(fdto_addr);
+	return ret;
+}
+
 int syna_parse_lcdc_dt(struct udevice *dev)
 {
 	struct berlin_fb_priv *priv = dev_get_priv(dev);
 	PANEL_TIMING_INFO *pTimingInfo;
-	UINT32 value;
-	ofnode node;
+	int offset, parent_offset, len;
+	const u32 *prop;
+	const void *blob = gd->fdt_blob;
 
 	priv->lcdc_config_data = malloc(sizeof(struct lcdc_config));
 	if (!priv->lcdc_config_data) {
 		printf("No memory for lcdc_config_data\n");
 		return -ENOMEM;
 	}
-	dev_read_u32(dev, "irqno", &priv->lcdc_config_data->irqno);
 
-	node = dev_read_subnode(dev, "lcdc_panel");
-	if (!ofnode_valid(node) || !ofnode_is_available(node)) {
-		debug("lcdc_panel subnode not found\n");
+	/* After overlay, use fdt_ API's to work on the "live" FDT in memory*/
+	if((parent_offset = fdt_path_offset(blob, "/soc/drm")) < 0) {
+		printf("Parent node not found: %d\n", parent_offset);
+		return 0;
+	}
+
+	prop = fdt_getprop(blob, parent_offset, "irqno", &len);
+        if(!prop || (len < sizeof(u32))) {
+                printf("Cannot find property irqno\n");
+        } else  {
+                priv->lcdc_config_data->irqno = fdt32_to_cpu(prop[0]);
+        }
+
+	if((offset = fdt_subnode_offset(blob, parent_offset, "lcdc_panel")) < 0) {
+		printf("fdt subnode offset not found for lcdc_panel\n");
 		return 0;
 	}
 
@@ -118,9 +205,10 @@ int syna_parse_vpp_dsi_dt(struct udevice *dev)
 	VPP_MIPI_LOAD_CONFIG *pLoadcfg;
         VPP_MIPI_CMD_HEADER  *pCmdHeader;
         VPP_MIPI_CONFIG_PARAMS *pResCfg;
-	UINT32 value;
-	ofnode node;
 	int ret;
+	int cmdsize, offset, len;
+	const u32 *prop;
+	UINT8 *dts_panel_commands = NULL;
 
 	ret = fdt_node_offset_by_compatible(blob, -1, "syna,mipi-dsi");
 	if(ret < 0) {
@@ -128,9 +216,9 @@ int syna_parse_vpp_dsi_dt(struct udevice *dev)
 		return 0;
 	}
 
-	node = dev_read_subnode(dev, "dsi_panel");
-	if (!ofnode_is_available(node)) {
-		debug("dsi_panel subnode not found\n");
+	/* After overlay, use fdt_ API's to work on the "live" FDT in memory*/
+	if((offset = fdt_path_offset(blob, DSI_PANEL_DTS_PATH)) < 0) {
+		printf("DSI node not found (%d) at %s\n", offset, DSI_PANEL_DTS_PATH);
 		return 0;
 	}
 
@@ -211,7 +299,29 @@ int syna_parse_vpp_dsi_dt(struct udevice *dev)
 				pResCfg->infoparams.resInfo.vsyncwidth +
 				pResCfg->infoparams.resInfo.vbackporch;
 
+	/* Lets default the cmd bufsize to panelcfg.h array*/
 	pResCfg->vppMipiCmd.bufsize = sizeof(panel_commands);
+
+	/* Get the "command" buffer from the DTS */
+	if((prop = fdt_getprop(blob, offset, "command", &cmdsize)) == NULL) {
+		printf("Command not found in DTS, using default panel!\n");
+	} else {
+		/* fdt_getprop success - returns the u32 elements from DTBO command array */
+		cmdsize = cmdsize / sizeof(u32);
+		/* Allocate the panel_commands array based on command array size*/
+		dts_panel_commands = malloc(cmdsize);
+		if(!dts_panel_commands) {
+			printf("dts_panel_commands malloc failure, using default panel!\n");
+		} else {
+			/* fdt_getprop returns in Big-Endian format 32-bit,
+			 * convert to CPU format 8-bit for the panel_commands */
+			for(offset=0; offset<cmdsize; offset++) {
+				dts_panel_commands[offset] = fdt32_to_cpu(prop[offset]) & 0xff;
+			}
+			/* We have the command array from DTS, update cmd bufsize accordingly */
+			pResCfg->vppMipiCmd.bufsize = cmdsize;
+		}
+	}
 
 	if (!pResCfg->vppMipiCmd.bufsize) {
 		printf("Invalid MIPI commands\n");
@@ -229,8 +339,15 @@ int syna_parse_vpp_dsi_dt(struct udevice *dev)
 	memset(pResCfg->vppMipiCmd.pcmd, 0,
 		pResCfg->vppMipiCmd.bufsize + MIPI_CMD_HEADER_SIZE);
 
-	memcpy(pResCfg->vppMipiCmd.pcmd + MIPI_CMD_HEADER_SIZE, panel_commands,
-	       pResCfg->vppMipiCmd.bufsize);
+	if(dts_panel_commands) {
+		/* Use the panel commands available in the DTS */
+		memcpy(pResCfg->vppMipiCmd.pcmd + MIPI_CMD_HEADER_SIZE, dts_panel_commands,
+		       pResCfg->vppMipiCmd.bufsize);
+	} else {
+		/* Use default panel commands from panel_cfg.h*/
+		memcpy(pResCfg->vppMipiCmd.pcmd + MIPI_CMD_HEADER_SIZE, panel_commands,
+		       pResCfg->vppMipiCmd.bufsize);
+	}
 
 	pCmdHeader = (VPP_MIPI_CMD_HEADER*)pResCfg->vppMipiCmd.pcmd;
 	pCmdHeader->cmd_type = VPP_CMD_TYPE_INIT;
@@ -253,28 +370,30 @@ int syna_read_config(struct udevice *dev)
 {
 	struct berlin_fb_priv *priv = dev_get_priv(dev);
 	int ret;
+	const void *blob = gd->fdt_blob;
+	int offset, len;
+	const fdt32_t *prop;
 
-	priv->vpp_config_param.display_mode = dev_read_u32_default(dev,
-					       "disp-mode",
-					       VOUT_DISP_SINGLE_MODE_PRI);
+	if((offset = fdt_path_offset(blob, "/soc/drm")) < 0) {
+		printf("Parent node not found: %d\n", offset);
+		return 0;
+	}
 
-	priv->vpp_config_param.disp1_res_id = dev_read_u32_default(dev,
-					       "disp1-res-id", RES_720P60);
+	priv->vpp_config_param.display_mode = VOUT_DISP_SINGLE_MODE_PRI;
+	priv->vpp_config_param.disp1_res_id = RES_720P60;
+	priv->vpp_config_param.disp2_res_id = RES_DSI_CUSTOM;
+	priv->vpp_config_param.disp1_bpp = 24;
+	priv->vpp_config_param.disp1_outformat = 0;
+	priv->vpp_config_param.disp2_bpp = 24;
+	priv->vpp_config_param.disp2_outformat = 0;
 
-	priv->vpp_config_param.disp2_res_id = dev_read_u32_default(dev,
-					       "disp2-res-id", RES_DSI_CUSTOM);
-
-	priv->vpp_config_param.disp1_bpp = dev_read_u32_default(dev,
-					       "disp1-bits_per_pixel", 24);
-
-	priv->vpp_config_param.disp1_outformat = dev_read_u32_default(dev,
-						"disp2-busformat", 0);
-
-	priv->vpp_config_param.disp2_bpp = dev_read_u32_default(dev,
-					       "disp2-bits_per_pixel", 24);
-
-	priv->vpp_config_param.disp2_outformat = dev_read_u32_default(dev,
-						"disp2-busformat", 0);
+	READ_OF_NODE(priv->vpp_config_param.display_mode, disp-mode);
+	READ_OF_NODE(priv->vpp_config_param.disp1_res_id, disp1-res-id);
+	READ_OF_NODE(priv->vpp_config_param.disp2_res_id, disp2-res-id);
+	READ_OF_NODE(priv->vpp_config_param.disp1_bpp, disp1-bits_per_pixel);
+	READ_OF_NODE(priv->vpp_config_param.disp1_outformat, disp2-busformat);
+	READ_OF_NODE(priv->vpp_config_param.disp2_bpp, disp2-bits_per_pixel);
+	READ_OF_NODE(priv->vpp_config_param.disp2_outformat, disp2-busformat);
 
 	ret = syna_parse_lcdc_dt(dev);
 	if (ret) {
@@ -440,6 +559,9 @@ static int do_show_logo(cmd_tbl_t *cmdtp, int flag, int argc,
 	int width, height, display;
 	struct udevice *dev;
 	int ret;
+
+	/* Invoke the DTB overlay before video device probed */
+	setup_uboot_fdt_overlay();
 
 	if (uclass_first_device_err(UCLASS_VIDEO, &dev)) {
 		printf("Video device not found\n");
