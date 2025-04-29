@@ -453,11 +453,11 @@ static int do_show_logo(cmd_tbl_t *cmdtp, int flag, int argc,
 		}
 	}
 
-	MV_VPP_Enable_Interrupt(priv);
-
 	ret = uclass_get_device(UCLASS_PANEL_BACKLIGHT, 0, &backlight);
 	if (!ret)
 		backlight_enable(backlight);
+
+	MV_VPP_Enable_Interrupt(priv);
 
 #ifdef CONFIG_VIDEO_BRIDGE
 	ret = uclass_get_device(UCLASS_VIDEO_BRIDGE, 0, &video_bridge);
