@@ -31,6 +31,7 @@
 #include <asm/global_data.h>
 #include <asm/io.h>
 #include <linux/libfdt.h>
+#include <string.h>
 #include "mem_region_userdata.h"
 #include "mem_init.h"
 #include "Galois_memmap.h"
@@ -51,6 +52,7 @@
 #define ROOTFS_B "rootfs_b"
 
 #define FDTO_SIZE 0x2000
+#define FDT_RESIZE_SIZE  0x2000
 
 enum {
 	FDT_UPDATE_TZ = BIT(0),
@@ -533,28 +535,36 @@ static int setup_mac(void *fdt)
 #ifdef CONFIG_OF_LIBFDT_OVERLAY
 static int setup_fdt_overlay(void *fdt)
 {
-	void *fdto_addr;
+	void *fdto_addr = NULL;
 	char cmd[512];
-	char *s;
-	int part_index, ret;
+	char *s, *tok, *copy = NULL;
+	int part_index, ret = 0;
 
 	s = env_get("dtbo");
-
 	if (!s) {
 		debug("no dtbo found, exit fdt overlay!\n");
-		return -1;
+		return -ENOENT;
 	}
+
+	copy = malloc(strlen(s) + 1);
+	if (!copy) {
+		printf("failed to malloc memory for copy!\n");
+		return -ENOMEM;
+	}
+	strcpy(copy, s);
 
 	fdto_addr = malloc(FDTO_SIZE);
 	if (!fdto_addr) {
-		printf("failed to malloc memory!\n");
-		return -1;
+		printf("failed to malloc memory for fdto_addr!\n");
+		ret = -ENOMEM;
+		goto err;
 	}
 
-	sprintf(cmd, "fdt resize %x", 1000);
+	sprintf(cmd, "fdt resize %x", FDT_RESIZE_SIZE);
 	ret = run_command(cmd, 0);
 	if (ret) {
 		printf("failed to fdt resize!\n");
+		ret = -EIO;
 		goto err;
 	}
 
@@ -563,20 +573,37 @@ static int setup_fdt_overlay(void *fdt)
 	else
 		part_index = f_mmc_get_part_index(get_mmc_active_dev(), "rootfs_b");
 
-	sprintf(cmd, "ext4load mmc %x:%x %p /boot/%s", get_mmc_active_dev(), part_index, fdto_addr, s);
-	ret = run_command(cmd, 0);
-	if (ret) {
-		printf("failed to load fdto!\n");
+	tok = strtok(copy, " ,");
+	if (!tok) {
+		printf("ERROR: no dtbo found!\n");
+		ret = -ENOENT;
 		goto err;
 	}
 
-	sprintf(cmd, "fdt apply %p", fdto_addr);
-	ret = run_command(cmd, 0);
-	if (ret)
-		printf("failed to fdt apply!\n");
+	while (tok) {
+		sprintf(cmd, "ext4load mmc %x:%x %p /boot/%s", get_mmc_active_dev(), part_index, fdto_addr, tok);
+		if (run_command(cmd, 0)) {
+			printf("failed to load '%s'\n", tok);
+			break;
+		}
+
+		sprintf(cmd, "fdt apply %p", fdto_addr);
+		ret = run_command(cmd, 0);
+		if (ret) {
+			printf("failed to apply '%s'\n", tok);
+			break;
+		}
+		printf("applied overlay %s\n", tok);
+
+		tok = strtok(NULL, " ,");
+	}
 
 err:
-	free(fdto_addr);
+	if (fdto_addr)
+		free(fdto_addr);
+	if (copy)
+		free(copy);
+
 	return ret;
 }
 #endif
