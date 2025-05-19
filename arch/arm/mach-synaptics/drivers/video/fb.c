@@ -41,6 +41,7 @@
 #include <power/regulator.h>
 #include "video_bridge.h"
 #include "lt9611.h"
+#include "misc_syna.h"
 
 #define READ_OF_NODE(key, param) {				\
 	ofnode_read_u32(node, #param, &value);			\
@@ -48,11 +49,18 @@
 }
 DECLARE_GLOBAL_DATA_PTR;
 
+static avio_fastlogo_info fastlogo_display_info;
+
 static struct udevice *backlight;
 static struct udevice *regulator;
 static struct udevice *video_bridge;
 
 struct ctfb_res_modes video_mode;
+
+u32 get_fastlogo_status(void)
+{
+	return fastlogo_display_info.fl_disp_info;
+}
 
 static int berlin_fb_flush(struct udevice *dev)
 {
@@ -441,7 +449,7 @@ static int do_show_logo(cmd_tbl_t *cmdtp, int flag, int argc,
 	priv = dev_get_priv(dev);
 
 	for (display = 0; display < MAX_NUM_DISPLAY; display++) {
-		ret = syna_get_display_modeinfo(priv, &width, &height, display);
+		ret = syna_get_display_modeinfo(priv, &width, &height, display, &fastlogo_display_info.u);
 		if (!ret) {
 			ret = syna_load_logo_push_frame(priv, width, height,
 							display);
@@ -452,6 +460,15 @@ static int do_show_logo(cmd_tbl_t *cmdtp, int flag, int argc,
 			}
 		}
 	}
+
+	fastlogo_display_info.u.partition = get_current_slot();
+/* Fastlogo seamless transition is supported only in MYNA2 */
+#ifdef CONFIG_TARGET_MYNA2
+	/* Update fastlogo status for smooth transition Handling */
+	fastlogo_display_info.u.status =  1;
+#else
+	fastlogo_display_info.u.status =  0;
+#endif
 
 	ret = uclass_get_device(UCLASS_PANEL_BACKLIGHT, 0, &backlight);
 	if (!ret)

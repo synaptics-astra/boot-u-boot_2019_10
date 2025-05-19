@@ -346,15 +346,17 @@ int MV_VPPOBJ_Config_Display(struct vpp_config_params *vpp_config_param)
 }
 
 int syna_get_display_modeinfo(struct berlin_fb_priv *priv, int *width,
-			      int *height, int display)
+			      int *height, int display, avio_fastlogo_info *dispinfo)
 {
 	RESOLUTION_INFO resinfo;
 
 	if (display == DISPLAY_1) {
 		resinfo = m_resinfo_table[priv->vpp_config_param.disp1_res_id];
+		dispinfo->u.cpcb0ResId = priv->vpp_config_param.disp1_res_id;
 	} else if (IS_MODE_DUAL(priv->vpp_config_param.display_mode) &&
 			 (display == DISPLAY_2)) {
 		resinfo = m_resinfo_table[priv->vpp_config_param.disp2_res_id];
+		dispinfo->u.cpcb1ResId = priv->vpp_config_param.disp2_res_id;
 	} else {
 		return -EINVAL;
 	}
