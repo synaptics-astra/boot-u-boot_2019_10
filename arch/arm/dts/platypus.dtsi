@@ -218,7 +218,7 @@
 			};
 		};
 
-		socapb@e80000 {
+		socapb: apb@f7e80000 {
 			compatible = "simple-bus";
 			#address-cells = <1>;
 			#size-cells = <1>;
@@ -415,7 +415,7 @@
 		};
 	};
 
-	vpp_fb:vpp_fb {
+	drm: drm {
 		compatible = "syna,vpp-fb";
 		status = "disabled";
 		u-boot,dm-pre-reloc;

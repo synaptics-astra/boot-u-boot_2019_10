@@ -205,7 +205,7 @@
 			clock-frequency = <400000000>;
 		};
 
-		socapb@e80000 {
+		socapb: apb@f7e80000 {
 			compatible = "simple-bus";
 			#address-cells = <1>;
 			#size-cells = <1>;
@@ -442,7 +442,7 @@
 			status = "disabled";
 		};
 
-		lcdc_fb: lcdc_fb {
+		drm: drm {
 			compatible = "syna,lcdc-fb";
 			status = "disabled";
 			u-boot,dm-pre-reloc;

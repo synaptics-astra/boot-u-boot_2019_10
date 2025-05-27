@@ -194,7 +194,7 @@
 	status = "okay";
 };
 
-&vpp_fb {
+&drm {
 	status = "okay";
 
 	disp-mode = <0>;
