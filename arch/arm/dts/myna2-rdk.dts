@@ -298,6 +298,7 @@
 		VSYNCWIDTH = <5>;
 		VBP = <36>;
 		FREQ = <148500>;
+		PIXEL_CLOCK = <148500>;
 
 		HTOTAL = <2200>;
 		Lanes = <4>;
