@@ -125,6 +125,14 @@
 			     <GIC_PPI 10 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>;
 	};
 
+	panel0-backlight {
+		status = "disabled";
+	};
+
+	regulators {
+		compatible = "simple-bus";
+	};
+
 	soc {
 		compatible = "simple-bus";
 		#address-cells = <1>;
@@ -232,6 +240,11 @@
 					reg = <0>;
 				};
 			};
+		};
+
+		sysmgr_pinctrl: sysmgr_pinctrl@fe2c10 {
+			compatible = "syna,dolphin-sysmgr-pinctrl";
+			reg = <0xfe2c10 0xc>;
 		};
 
 		socapb: apb@f7e80000 {
@@ -415,11 +428,6 @@
 			reg = <0xea8400 0xc>;
 		};
 
-		sysmgr_pinctrl: sysmgr_pinctrl@fe2c10 {
-			compatible = "syna,dolphin-sysmgr-pinctrl";
-			reg = <0xfe2c10 0xc>;
-		};
-
 		pwm0: pwm@f20000 {
 			compatible = "syna,berlin-pwm";
 			reg = <0xf20000 0x40>;
@@ -427,16 +435,17 @@
 			#pwm-cells = <3>;
 			status = "disabled";
 		};
+
+		drm:drm {
+			compatible = "syna,vpp-fb";
+			status = "disabled";
+			u-boot,dm-pre-reloc;
+
+			dsi_panel {
+				compatible = "syna,mipi-dsi";
+				status = "disabled";
+			};
+		};
 	};
 
-	drm:drm {
-		compatible = "syna,vpp-fb";
-		status = "disabled";
-		u-boot,dm-pre-reloc;
-
-		dsi_panel {
-			compatible = "syna,mipi-dsi";
-			status = "disabled";
-		};
-       };
 };

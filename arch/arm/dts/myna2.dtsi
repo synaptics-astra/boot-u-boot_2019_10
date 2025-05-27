@@ -139,6 +139,14 @@
 			     <GIC_PPI 10 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>;
 	};
 
+	panel0-backlight {
+		status = "disabled";
+	};
+
+	regulators {
+		compatible = "simple-bus";
+	};
+
 	soc {
 		compatible = "simple-bus";
 		#address-cells = <1>;
