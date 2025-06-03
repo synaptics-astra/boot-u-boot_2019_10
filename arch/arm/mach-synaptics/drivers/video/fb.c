@@ -44,6 +44,12 @@
 #include "fastboot_syna.h"
 #include "misc_syna.h"
 #include <fs.h>
+#include <dm/uclass.h>
+#include <dm/device.h>
+#include <dm/ofnode.h>
+#include <dm/device-internal.h>
+#include <dm/util.h>
+#include <dm/lists.h>
 
 #define READ_OF_NODE(key, param) {				\
 	prop = fdt_getprop(blob, offset, #param, &len);		\
@@ -447,7 +453,35 @@ static int berlin_fb_ofdata_to_platdata(struct udevice *dev)
 
 	return 0;
 }
+struct driver *find_compat_driver(const char *target_compat)
+{
+	struct driver *drv;
+	struct driver *start;
+	int count, i;
+	const struct udevice_id *match;
 
+	debug("find_compat_driver, target_compat: %s\n", target_compat);
+	start = ll_entry_start(struct driver, driver);
+	count = ll_entry_count(struct driver, driver);
+
+	for (i = 0; i < count; i++) {
+		drv = &start[i];
+		match = drv->of_match;
+		if (match) {
+			while (match->compatible) {
+				debug("Driver '%s' supports compatible: %s\n", drv->name, match->compatible);
+				if (!strcmp(match->compatible, target_compat)) {
+					debug("Found matching driver [%s] for compatible [%s]\n", drv->name, match->compatible);
+					return drv;
+				}
+				match++;
+			}
+		} else {
+			debug("Driver '%s' has no of_match table.\n", drv->name);
+		}
+	}
+	return NULL;
+}
 /**
  * parse_cfg_int - Parse integer configuration value from buffer
  * @buf: Buffer containing configuration data
@@ -475,6 +509,110 @@ static int parse_cfg_int(char *buf, char *key, long *val)
 	return 0;
 }
 
+int probe_new_regulators(void)
+{
+	ofnode i2c_node, regulator_node, parent_node;
+	int index = 0, ret;
+	struct driver *drv;
+
+	parent_node = ofnode_path("/soc/apb@f7e80000");
+
+	if (!ofnode_valid(parent_node)) {
+		printf("soc apb node not found\n");
+		return -EINVAL;
+	}
+
+	ofnode_for_each_subnode(i2c_node, parent_node) {
+		struct udevice *i2c_dev, *dev;
+
+		/* Look for only i2c node from this parent node */
+		if (!ofnode_device_is_compatible(i2c_node, "snps,designware-i2c"))
+			continue;
+
+		/* Find corresponding device for this i2c_node if available */
+		if((ret = uclass_get_device_by_ofnode(UCLASS_I2C, i2c_node, &i2c_dev)))
+			continue;
+
+		/* Walk through i2c child nodes and attempt to bind any regulator node */
+		ofnode_for_each_subnode(regulator_node, i2c_node) {
+			if (!ofnode_valid(regulator_node))
+				continue;
+
+			const char *compat = ofnode_read_string(regulator_node, "compatible");
+
+			/* Found valid node, look for compatible driver to probe */
+			if(compat) {
+				char regulator_dev_name[100];
+
+				sprintf(regulator_dev_name, "regulator-dev%d", index);
+				if((drv = find_compat_driver(compat)) != NULL) {
+					/* Check if the device already bound*/
+					ret = device_get_global_by_ofnode(regulator_node, &dev);
+					if (!ret && !strcmp(dev->name, ofnode_get_name(regulator_node))) {
+						debug("Device already bound: %s\n", dev->name);
+						continue;
+					}
+
+					ret = device_bind_driver_to_node(i2c_dev, drv->name, regulator_dev_name, regulator_node, &dev);
+					if(ret) {
+						printf("driver %s bind to [%s/%s] failed [%d]\n", drv->name, ofnode_get_name(i2c_node),
+								ofnode_get_name(regulator_node), ret);
+						continue;
+					} else {
+						debug("driver %s bound to [%s/%s] @[%s]\n", drv->name, ofnode_get_name(i2c_node),
+								ofnode_get_name(regulator_node), regulator_dev_name);
+						/*Move index for next regulator binding*/
+						index++;
+					}
+
+					if(dev) {
+						ret = device_probe(dev);
+						if(ret) {
+							printf("device driver %s probe failed (%d)\n", drv->name, ret);
+						} else {
+							debug("device driver %s probe success!\n", drv->name);
+						}
+					}
+				}
+			} /* if(compat) */
+		} /* i2c child nodes loop */
+	} /* i2c parent loop */
+	return 0;
+}
+
+#define MATCH_SUBSTR "panel"
+int enable_all_panel_compatible_regulators(void)
+{
+	struct uclass *uc;
+	struct udevice *dev;
+	ofnode node;
+	const char *compat;
+	int ret;
+
+	ret = uclass_get(UCLASS_REGULATOR, &uc);
+	if (ret) {
+		printf("enable_all_panel_compatible_regulators, no regulator class (%d)\n", ret);
+		return ret;
+	}
+
+	uclass_foreach_dev(dev, uc) {
+		node = dev_ofnode(dev);
+		if (!ofnode_valid(node))
+			continue;
+
+		/* Get the compatible string */
+		compat = ofnode_get_property(node, "compatible", NULL);
+		if (!compat)
+			continue;
+
+		/* Match substring in compatible string */
+		if (strstr(compat, MATCH_SUBSTR)) {
+			/* enable the regulator */
+			regulator_set_enable(dev, 1);
+		}
+	}
+	return 0;
+}
 static int berlin_fb_probe(struct udevice *dev)
 {
 	struct berlin_fb_priv *priv = dev_get_priv(dev);
@@ -482,11 +620,12 @@ static int berlin_fb_probe(struct udevice *dev)
 
 	gd->flags &= ~GD_FLG_DEVINIT;
 
-	ret = uclass_get_device(UCLASS_REGULATOR, 0,
-					   &regulator);
-	if (!ret) {
-		regulator_set_enable(regulator, 1);
-	}
+	/* After dtbo overlay, we need to reprobe and bind regulator
+	 * before checking the available regulators for the display */
+	probe_new_regulators();
+
+	/* Search for all panel regulators and enable */
+	enable_all_panel_compatible_regulators();
 
 	ret = MV_VPP_Init(priv);
 	if (ret) {
