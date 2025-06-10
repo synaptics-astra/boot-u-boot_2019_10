@@ -46,9 +46,7 @@
 
 #define READ_OF_NODE(key, param) {				\
 	prop = fdt_getprop(blob, offset, #param, &len);		\
-	if(!prop || (len < sizeof(u32))) {			\
-		printf("Cannot find property %s\n", #param);	\
-	} else	{						\
+	if(prop && (len >= sizeof(u32))) {			\
 		key = fdt32_to_cpu(prop[0]); 			\
 	}							\
 }
@@ -102,7 +100,7 @@ int setup_uboot_fdt_overlay(void)
 	s = env_get("dtbo");
 
 	if (!s) {
-		printf("no dtbo found, exit uboot fdt overlay!\n");
+		/* no dtbo found, exit uboot fdt overlay!*/
 		return -1;
 	}
 
@@ -118,10 +116,9 @@ int setup_uboot_fdt_overlay(void)
 		part_index = f_mmc_get_part_index(get_mmc_active_dev(), ROOTFS_B);
 
 	sprintf(cmd, "ext4load mmc %x:%x %p /boot/%s", get_mmc_active_dev(), part_index, fdto_addr, s);
-	printf("Running new command: %s\n", cmd);
 	ret = run_command(cmd, 0);
 	if (ret) {
-		printf("failed to load fdto!\n");
+		printf("failed to load fdto (cmd: %s)!\n", cmd);
 		goto err;
 	}
 
@@ -139,7 +136,6 @@ int setup_uboot_fdt_overlay(void)
 
 	/* Now the overlay applied successfully, update global blob*/
 	gd->fdt_blob = new_fdt;
-	printf("Overlay applied successfully at %p\n", gd->fdt_blob);
 err:
 	free(fdto_addr);
 	return ret;
@@ -166,14 +162,13 @@ int syna_parse_lcdc_dt(struct udevice *dev)
 	}
 
 	prop = fdt_getprop(blob, parent_offset, "irqno", &len);
-        if(!prop || (len < sizeof(u32))) {
-                printf("Cannot find property irqno\n");
-        } else  {
+        if(!prop || (len < sizeof(u32)))
+                debug("Cannot find property irqno\n");
+        else
                 priv->lcdc_config_data->irqno = fdt32_to_cpu(prop[0]);
-        }
 
 	if((offset = fdt_subnode_offset(blob, parent_offset, "lcdc_panel")) < 0) {
-		printf("fdt subnode offset not found for lcdc_panel\n");
+		debug("fdt subnode offset not found for lcdc_panel\n");
 		return 0;
 	}
 
@@ -303,9 +298,7 @@ int syna_parse_vpp_dsi_dt(struct udevice *dev)
 	pResCfg->vppMipiCmd.bufsize = sizeof(panel_commands);
 
 	/* Get the "command" buffer from the DTS */
-	if((prop = fdt_getprop(blob, offset, "command", &cmdsize)) == NULL) {
-		printf("Command not found in DTS, using default panel!\n");
-	} else {
+	if((prop = fdt_getprop(blob, offset, "command", &cmdsize))) {
 		/* fdt_getprop success - returns the u32 elements from DTBO command array */
 		cmdsize = cmdsize / sizeof(u32);
 		/* Allocate the panel_commands array based on command array size*/
