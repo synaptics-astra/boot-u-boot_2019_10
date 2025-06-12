@@ -519,6 +519,7 @@ static int syna_load_logo_push_frame(struct berlin_fb_priv *priv, int width,
 {
 	VBUF_INFO *pVppBuf;
 	int ret;
+	int partnum;
 
 	/* Optee TA requirement, align pVppBuf memory to 4K bytes */
 	pVppBuf = (VBUF_INFO*)VPP_ALLOC_ALLIGNED(sizeof(VBUF_INFO), PAGE_SIZE);
@@ -527,12 +528,13 @@ static int syna_load_logo_push_frame(struct berlin_fb_priv *priv, int width,
 
 	memset(pVppBuf, 0, sizeof(VBUF_INFO));
 
-	ret = syna_load_logo_info(width, height, pVppBuf);
+	ret = syna_load_logo_info(width, height, pVppBuf, &partnum);
 	if (ret != 0) {
 		printf("Reading image from EMMC failed\n");
 		return ret;
 	}
 
+	fastlogo_display_info.u.partition = partnum;
 	flush_dcache_range((uintptr_t)pVppBuf,
 			   (uintptr_t)(((char *)pVppBuf) + sizeof(VBUF_INFO)));
 
@@ -589,7 +591,6 @@ static int do_show_logo(cmd_tbl_t *cmdtp, int flag, int argc,
 		}
 	}
 
-	fastlogo_display_info.u.partition = get_current_slot();
 /* Fastlogo seamless transition is supported only in MYNA2 */
 #ifdef CONFIG_TARGET_MYNA2
 	/* Update fastlogo status for smooth transition Handling */

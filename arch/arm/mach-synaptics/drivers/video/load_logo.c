@@ -128,7 +128,7 @@ static bool syna_is_partition_exit(const char *partition_name)
 }
 
 void* syna_emmc_read_from_offset(const char *partition_name, unsigned int offset,
-				 unsigned size, void *buff)
+				 unsigned size, void *buff, int *partnum)
 {
 	struct blk_desc *dev_desc;
 	disk_partition_t info;
@@ -148,11 +148,11 @@ void* syna_emmc_read_from_offset(const char *partition_name, unsigned int offset
 	}
 
 	blk_dselect_hwpart(dev_desc, get_mmc_part_by_name(mmc_dev, partition_name));
-
 	if (part_get_info_by_name(dev_desc, partition_name, &info) == -1) {
 		printf("cannot find partition: '%s'\n", partition_name);
 		return NULL;
 	}
+	*partnum = f_mmc_get_part_index(mmc_dev, partition_name);
 
 	start_blk = info.start + (offset / dev_desc->blksz);
 	blk_cnt = size / dev_desc->blksz + 2;
@@ -183,7 +183,7 @@ static fastlogo_info_t* check_validate_logo(int width, int height, UINT8* pHEADE
 	return NULL;
 }
 
-int syna_load_logo_info (int width, int height, VBUF_INFO *pVppBuf)
+int syna_load_logo_info (int width, int height, VBUF_INFO *pVppBuf, int *partnum)
 {
 	UINT8 *pReadBuffer, *plogobuffer, *pHeader, *pLogoHeader;
 	int j;
@@ -208,7 +208,7 @@ int syna_load_logo_info (int width, int height, VBUF_INFO *pVppBuf)
 
 		pHeader = syna_emmc_read_from_offset(pt_name,
 				GENX_IMAGE_HEADER_FASTLOGO_SIZE,
-				LOGO_HEADER_SIZE, pHeader);
+				LOGO_HEADER_SIZE, pHeader, partnum);
 
 		if (!pHeader) {
 			printf("fastlogo: Header read failed in partition - %s\n", pt_name);
@@ -233,7 +233,7 @@ int syna_load_logo_info (int width, int height, VBUF_INFO *pVppBuf)
 		plogobuffer = syna_emmc_read_from_offset(pt_name,
 				fl_header->offset + GENX_IMAGE_HEADER_FASTLOGO_SIZE,
 				(fl_header->stride * fl_header->height),
-				pReadBuffer);
+				pReadBuffer, partnum);
 #else
 		//Only support fastlogo on emmc image
 		printf("fastlogo: Not supported!!!!!!!!\n");
