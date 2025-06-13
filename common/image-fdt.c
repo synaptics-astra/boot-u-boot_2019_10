@@ -19,7 +19,7 @@
 #include <asm/io.h>
 
 #ifndef CONFIG_SYS_FDT_PAD
-#define CONFIG_SYS_FDT_PAD 0x3000
+#define CONFIG_SYS_FDT_PAD 0x4000
 #endif
 
 /* adding a ramdisk needs 0x44 bytes in version 2008.10 */
