@@ -51,6 +51,13 @@
 	}							\
 }
 
+#define READ_OF_8_NODE(key, param) {			\
+	prop = fdt_getprop(blob, offset, #param, &len);	\
+	if(prop && (len >= sizeof(u8))) {		\
+		key = prop[0]; 				\
+	}						\
+}
+
 #define FDTO_SIZE 0x1000
 #define FDT_MAX_SIZE 0x8000  /* Max size to increase FDT into - 32KB is usually enough */
 #define BASE_DTB_WORKING_MEMORY	0x10000000 /* Memory for overlay'd DTB - hopefully safe !?!*/
@@ -258,37 +265,37 @@ int syna_parse_vpp_dsi_dt(struct udevice *dev)
 	READ_OF_NODE(pResCfg->infoparams.resInfo.flag_3d, FLAG_3D);
 	READ_OF_NODE(pResCfg->infoparams.resInfo.freq, FREQ);
 	READ_OF_NODE(pResCfg->infoparams.resInfo.pts_per_cnt_4, PTS_PER_4);
-	READ_OF_NODE(pResCfg->infoparams.tgParams.tg_vb_min, VB_MIN);
-	READ_OF_NODE(pResCfg->infoparams.tgParams.tg_hb_min, HB_MIN);
-	READ_OF_NODE(pResCfg->infoparams.tgParams.tg_size_v_off_p, V_OFF);
-	READ_OF_NODE(pResCfg->infoparams.tgParams.tg_size_h_off_p, H_OFF);
-	READ_OF_NODE(pResCfg->infoparams.tgParams.tg_hb_vop_off, HB_VOP_OFF);
-	READ_OF_NODE(pResCfg->infoparams.tgParams.tg_vb0_vop_off, VB_VOP_OFF);
-	READ_OF_NODE(pResCfg->infoparams.tgParams.tg_hb_be, HB_BE);
-	READ_OF_NODE(pResCfg->infoparams.tgParams.tg_vb0_be, VB_BE);
-	READ_OF_NODE(pResCfg->infoparams.tgParams.tg_vb_fp, VB_FP);
-	READ_OF_NODE(pResCfg->infoparams.tgParams.tg_hb_fp, HB_FP);
+	READ_OF_8_NODE(pResCfg->infoparams.tgParams.tg_vb_min, VB_MIN);
+	READ_OF_8_NODE(pResCfg->infoparams.tgParams.tg_hb_min, HB_MIN);
+	READ_OF_8_NODE(pResCfg->infoparams.tgParams.tg_size_v_off_p, V_OFF);
+	READ_OF_8_NODE(pResCfg->infoparams.tgParams.tg_size_h_off_p, H_OFF);
+	READ_OF_8_NODE(pResCfg->infoparams.tgParams.tg_hb_vop_off, HB_VOP_OFF);
+	READ_OF_8_NODE(pResCfg->infoparams.tgParams.tg_vb0_vop_off, VB_VOP_OFF);
+	READ_OF_8_NODE(pResCfg->infoparams.tgParams.tg_hb_be, HB_BE);
+	READ_OF_8_NODE(pResCfg->infoparams.tgParams.tg_vb0_be, VB_BE);
+	READ_OF_8_NODE(pResCfg->infoparams.tgParams.tg_vb_fp, VB_FP);
+	READ_OF_8_NODE(pResCfg->infoparams.tgParams.tg_hb_fp, HB_FP);
 	READ_OF_NODE(pResCfg->infoparams.tgParams.pixel_clock, PIXEL_CLOCK);
 	READ_OF_NODE(pResCfg->infoparams.resInfo.width, HTOTAL);
 
 	READ_OF_NODE(pResCfg->initparams.byte_clock, Byte_clk);
-	READ_OF_NODE(pResCfg->initparams.no_of_lanes, Lanes);
-	READ_OF_NODE(pResCfg->initparams.video_mode, Vid_mode);
-	READ_OF_NODE(pResCfg->initparams.receive_ack_packets, Recv_ack);
-	READ_OF_NODE(pResCfg->initparams.is_18_loosely, Loosely_18);
-	READ_OF_NODE(pResCfg->initparams.h_polarity, H_polarity);
-	READ_OF_NODE(pResCfg->initparams.v_polarity, V_Polarity);
-	READ_OF_NODE(pResCfg->initparams.data_en_polarity, Data_Polarity);
-	READ_OF_NODE(pResCfg->initparams.eotp_tx_en, Eotp_tx);
-	READ_OF_NODE(pResCfg->initparams.eotp_rx_en, Eotp_rx);
-	READ_OF_NODE(pResCfg->initparams.non_continuous_clock, non-Continuous_clk);
-	READ_OF_NODE(pResCfg->initparams.dpi_lp_cmd_en, dpi_lp_cmd);
-	READ_OF_NODE(pResCfg->initparams.color_coding, Color_coding);
+	READ_OF_8_NODE(pResCfg->initparams.no_of_lanes, Lanes);
+	READ_OF_8_NODE(pResCfg->initparams.video_mode, Vid_mode);
+	READ_OF_8_NODE(pResCfg->initparams.receive_ack_packets, Recv_ack);
+	READ_OF_8_NODE(pResCfg->initparams.is_18_loosely, Loosely_18);
+	READ_OF_8_NODE(pResCfg->initparams.h_polarity, H_polarity);
+	READ_OF_8_NODE(pResCfg->initparams.v_polarity, V_Polarity);
+	READ_OF_8_NODE(pResCfg->initparams.data_en_polarity, Data_Polarity);
+	READ_OF_8_NODE(pResCfg->initparams.eotp_tx_en, Eotp_tx);
+	READ_OF_8_NODE(pResCfg->initparams.eotp_rx_en, Eotp_rx);
+	READ_OF_8_NODE(pResCfg->initparams.non_continuous_clock, non-Continuous_clk);
+	READ_OF_8_NODE(pResCfg->initparams.dpi_lp_cmd_en, dpi_lp_cmd);
+	READ_OF_8_NODE(pResCfg->initparams.color_coding, Color_coding);
 	READ_OF_NODE(pResCfg->initparams.no_of_chunks, Chunks);
 	READ_OF_NODE(pResCfg->initparams.null_packet_size, Null_Pkt);
-	READ_OF_NODE(pResCfg->initparams.data_lane_polarity, Data_Lane_Polarity);
-	READ_OF_NODE(pResCfg->initparams.virtual_channel, virtual_chan);
-	READ_OF_NODE(pResCfg->initparams.clk_lane_polarity, Clk_Lane_Polarity);
+	READ_OF_8_NODE(pResCfg->initparams.data_lane_polarity, Data_Lane_Polarity);
+	READ_OF_8_NODE(pResCfg->initparams.virtual_channel, virtual_chan);
+	READ_OF_8_NODE(pResCfg->initparams.clk_lane_polarity, Clk_Lane_Polarity);
 
 	pResCfg->infoparams.resInfo.height = pResCfg->infoparams.resInfo.active_height +
 				pResCfg->infoparams.resInfo.vfrontporch +
@@ -300,17 +307,15 @@ int syna_parse_vpp_dsi_dt(struct udevice *dev)
 
 	/* Get the "command" buffer from the DTS */
 	if((prop = fdt_getprop(blob, offset, "command", &cmdsize))) {
-		/* fdt_getprop success - returns the u32 elements from DTBO command array */
-		cmdsize = cmdsize / sizeof(u32);
 		/* Allocate the panel_commands array based on command array size*/
 		dts_panel_commands = malloc(cmdsize);
 		if(!dts_panel_commands) {
 			printf("dts_panel_commands malloc failure, using default panel!\n");
 		} else {
-			/* fdt_getprop returns in Big-Endian format 32-bit,
-			 * convert to CPU format 8-bit for the panel_commands */
-			for(offset=0; offset<cmdsize; offset++) {
-				dts_panel_commands[offset] = fdt32_to_cpu(prop[offset]) & 0xff;
+			const uint8_t *bytes = (const uint8_t *)prop;
+
+			for (offset = 0; offset < cmdsize; offset++) {
+				dts_panel_commands[offset] = bytes[offset];
 			}
 			/* We have the command array from DTS, update cmd bufsize accordingly */
 			pResCfg->vppMipiCmd.bufsize = cmdsize;
