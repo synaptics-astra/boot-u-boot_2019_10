@@ -30,17 +30,7 @@ static struct dw_scl_sda_cfg byt_config = {
 	.fs_lcnt = 0x99,
 	.sda_hold = 0x6,
 };
-
 #elif defined CONFIG_ARCH_SYNAPTICS
-#ifndef CONFIG_TARGET_MYNA2
-static struct dw_scl_sda_cfg byt_config = {
-	.ss_hcnt = 0x372,
-	.fs_hcnt = 0xF,
-	.ss_lcnt = 0x3D4,
-	.fs_lcnt = 0x20,
-	.sda_hold = 0x1005A,
-};
-#else
 static struct dw_scl_sda_cfg byt_config = {
 	.ss_hcnt = 0x1B8,
 	.fs_hcnt = 0xF,
@@ -48,7 +38,6 @@ static struct dw_scl_sda_cfg byt_config = {
 	.fs_lcnt = 0x20,
 	.sda_hold = 0x1002D,
 };
-#endif
 #endif
 
 struct dw_i2c {
