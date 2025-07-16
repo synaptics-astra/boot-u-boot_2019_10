@@ -247,62 +247,6 @@
 			reg = <0xfe2c10 0xc>;
 		};
 
-		socapb: apb@f7e80000 {
-			compatible = "simple-bus";
-			#address-cells = <1>;
-			#size-cells = <1>;
-			ranges = <0 0xe80000 0x10000>;
-
-			gpio0: gpio@2400 {
-				compatible = "snps,dw-apb-gpio";
-				dev_name = "gpio_soc_0";
-				reg = <0x2400 0x400>;
-				#address-cells = <1>;
-				#size-cells = <0>;
-
-				porta: gpio-port@0 {
-					compatible = "snps,dw-apb-gpio-port";
-					bank-name = "porta";
-					gpio-controller;
-					#gpio-cells = <2>;
-					snps,nr-gpios = <32>;
-					reg = <0>;
-					interrupt-controller;
-					#interrupt-cells = <2>;
-					interrupts = <GIC_SPI 77 IRQ_TYPE_LEVEL_HIGH>;
-				};
-			};
-
-			gpio1: gpio@0800 {
-				compatible = "snps,dw-apb-gpio";
-				dev_name = "gpio_soc_1";
-				reg = <0x0800 0x400>;
-				#address-cells = <1>;
-				#size-cells = <0>;
-
-				portb: gpio-port@1 {
-					compatible = "snps,dw-apb-gpio-port";
-					bank-name = "portb";
-					gpio-controller;
-					#gpio-cells = <2>;
-					snps,nr-gpios = <32>;
-					reg = <0>;
-					interrupt-controller;
-					#interrupt-cells = <2>;
-					interrupts = <GIC_SPI 78 IRQ_TYPE_LEVEL_HIGH>;
-				};
-			};
-
-			i2c0: i2c@1800 {
-				compatible = "snps,designware-i2c";
-				reg = <0x1800 0x100>;
-				#address-cells = <1>;
-				#size-cells = <0>;
-				clocks = <&apbcoreclk>;
-				status = "disabled";
-			};
-		};
-
 		usbc0: usbconsole {
 			compatible = "usbconsole";
 			rxbuf = <0xF7A45000 0x800>;
@@ -434,6 +378,65 @@
 			clocks = <&pwmclk>;
 			#pwm-cells = <3>;
 			status = "disabled";
+		};
+
+		socapb: apb@f7e80000 {
+			compatible = "simple-bus";
+			#address-cells = <1>;
+			#size-cells = <1>;
+			ranges = <0 0xe80000 0x10000>;
+
+			gpio0: gpio@2400 {
+				compatible = "snps,dw-apb-gpio";
+				dev_name = "gpio_soc_0";
+				reg = <0x2400 0x400>;
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				porta: gpio-port@0 {
+					compatible = "snps,dw-apb-gpio-port";
+					bank-name = "porta";
+					gpio-controller;
+					#gpio-cells = <2>;
+					snps,nr-gpios = <32>;
+					reg = <0>;
+					interrupt-controller;
+					#interrupt-cells = <2>;
+					interrupts = <GIC_SPI 77 IRQ_TYPE_LEVEL_HIGH>;
+				};
+			};
+
+			gpio1: gpio@0800 {
+				compatible = "snps,dw-apb-gpio";
+				dev_name = "gpio_soc_1";
+				reg = <0x0800 0x400>;
+				#address-cells = <1>;
+				#size-cells = <0>;
+
+				portb: gpio-port@1 {
+					compatible = "snps,dw-apb-gpio-port";
+					bank-name = "portb";
+					gpio-controller;
+					#gpio-cells = <2>;
+					snps,nr-gpios = <32>;
+					reg = <0>;
+					interrupt-controller;
+					#interrupt-cells = <2>;
+					interrupts = <GIC_SPI 78 IRQ_TYPE_LEVEL_HIGH>;
+				};
+			};
+
+/**************************************************************************************
+    Put all new nodes before this line - DTBO overlay feature updates below entries
+***************************************************************************************/
+			i2c0: i2c@1800 {
+				compatible = "snps,designware-i2c";
+				reg = <0x1800 0x100>;
+				#address-cells = <1>;
+				#size-cells = <0>;
+				clocks = <&apbcoreclk>;
+				status = "disabled";
+			};
 		};
 
 		drm:drm {
