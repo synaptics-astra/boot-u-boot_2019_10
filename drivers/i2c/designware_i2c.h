@@ -49,6 +49,7 @@ struct i2c_regs {
 #define IC_CLK			166
 #endif
 #define NANO_TO_MICRO		1000
+#define NANO_TO_KILO		1000000
 
 /* High and low times in different speed modes (in ns) */
 #define MIN_SS_SCL_HIGHTIME	4000
@@ -125,9 +126,15 @@ struct i2c_regs {
 #define IC_STATUS_ACT		0x0001
 
 /* Speed Selection */
+#ifndef CONFIG_ARCH_SYNAPTICS
 #define IC_SPEED_MODE_STANDARD	1
 #define IC_SPEED_MODE_FAST	2
 #define IC_SPEED_MODE_MAX	3
+#else
+#define IC_SPEED_MODE_STANDARD	0
+#define IC_SPEED_MODE_FAST	1
+#define IC_SPEED_MODE_MAX	2
+#endif
 
 #define I2C_MAX_SPEED		3400000
 #define I2C_FAST_SPEED		400000
