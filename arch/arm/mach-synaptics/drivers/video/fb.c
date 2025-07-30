@@ -640,13 +640,8 @@ static int do_show_logo(cmd_tbl_t *cmdtp, int flag, int argc,
 		}
 	}
 
-/* Fastlogo seamless transition is supported only in MYNA2 */
-#ifdef CONFIG_TARGET_MYNA2
 	/* Update fastlogo status for smooth transition Handling */
 	fastlogo_display_info.u.status =  1;
-#else
-	fastlogo_display_info.u.status =  0;
-#endif
 
 	ret = uclass_get_device(UCLASS_PANEL_BACKLIGHT, 0, &backlight);
 	if (!ret)
