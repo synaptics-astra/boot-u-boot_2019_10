@@ -371,25 +371,12 @@ int syna_get_display_modeinfo(struct berlin_fb_priv *priv, int *width,
 	return 0;
 }
 
-void MV_VPPOBJ_MuteDisplay(int mute)
-{
-    if (isr_enabled)
-        MV_VPP_Disable_IRQ();
-	MV_VPPOBJ_SetPlaneMute(0, PLANE_GFX1, mute);
-	MV_VPPOBJ_SetPlaneMute(0, PLANE_MAIN, mute);
-	MV_VPPOBJ_SetPlaneMute(0, PLANE_PIP, mute);
-    if (isr_enabled)
-        MV_VPP_Enable_IRQ();
-}
-
 void MV_VPPOBJ_StopDisplay(void)
 {
 	loop_isr_count = 0;
 
 	while(loop_isr_count < WAIT_LOOP_COUNT)
 		mdelay(2);
-
-	MV_VPPOBJ_MuteDisplay(1);
 }
 
 void MV_VPPOBJ_DestroyDisplay(void)
@@ -398,5 +385,5 @@ void MV_VPPOBJ_DestroyDisplay(void)
 
 	MV_VPP_Disable_IRQ();
 
-	MV_VPPOBJ_Destroy(0);
+	MV_VPPOBJ_Stop(0);
 }
