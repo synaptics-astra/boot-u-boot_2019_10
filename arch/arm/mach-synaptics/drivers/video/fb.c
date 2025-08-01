@@ -58,7 +58,7 @@
 	}						\
 }
 
-#define FDTO_SIZE 0x1000
+#define FDTO_SIZE 0x2000
 #define FDT_MAX_SIZE 0x8000  /* Max size to increase FDT into - 32KB is usually enough */
 #define BASE_DTB_WORKING_MEMORY	0x10000000 /* Memory for overlay'd DTB - hopefully safe !?!*/
 
