@@ -74,9 +74,9 @@ void NTZ_MV_VPP_Enable_Interrupt(struct berlin_fb_priv *priv)
 }
 
 int NTZ_MV_VPP_Display_Frame(struct berlin_fb_priv *priv, VBUF_INFO *pVppBuf,
-			     int display)
+			     int display, int width, int height)
 {
-	return lcdc_push_frame(priv, pVppBuf, display);
+	return lcdc_push_frame(priv, pVppBuf, display, width, height);
 }
 
 void NTZ_MV_VPP_Stop(void)

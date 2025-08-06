@@ -4360,6 +4360,7 @@ int MV_VPPOBJ_SetNgptvParams(int handle, int iPlaneId, UINT32 *params, UINT32 pa
 
 int MV_VPPOBJ_SetOfflineParams(int handle,int iPlaneId,int bpp,int srcfmt);
 
+int MV_VPPOBJ_GetHDMISinkFeatureMap(int handle, VPP_HDMI_SINK_CAPS *pSinkFeatureMap);
 #ifdef __cplusplus
 }
 #endif

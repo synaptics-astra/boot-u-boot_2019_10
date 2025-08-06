@@ -101,11 +101,11 @@ void MV_VPP_Enable_Interrupt(struct berlin_fb_priv *priv)
 }
 
 int MV_VPP_Display_Frame(struct berlin_fb_priv *priv, VBUF_INFO *pVppBuf,
-			 int display)
+			 int display, int width, int height)
 {
 	int ret;
 
-	ret = wrap_MV_VPP_Display_Frame(priv, pVppBuf, display);
+	ret = wrap_MV_VPP_Display_Frame(priv, pVppBuf, display, width, height);
 	if (ret) {
 		printf("VPP Display %d Frame failed = %d - \n", display, ret);
 	}

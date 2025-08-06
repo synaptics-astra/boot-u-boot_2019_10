@@ -229,7 +229,7 @@ int MV_VPPOBJ_SetFormat(struct vpp_config_params *vpp_config_param)
 	return -EINVAL;
 }
 
-int MV_VPP_pushframe(VBUF_INFO *pVppBuf, INT planeID)
+int MV_VPP_pushframe(VBUF_INFO *pVppBuf, INT planeID, int width, int height)
 {
 	VPP_WIN showlogo_win;
 	unsigned int size;
@@ -246,11 +246,15 @@ int MV_VPP_pushframe(VBUF_INFO *pVppBuf, INT planeID)
 	size = pVppBuf->m_buf_stride * pVppBuf->m_active_height;
 	showlogo_win.x = 0;
 	showlogo_win.y = 0;
-	showlogo_win.width  = pVppBuf->m_active_width;
-	showlogo_win.height = pVppBuf->m_active_height;
+	showlogo_win.width  = width;
+	showlogo_win.height = height;
 
+	/* Set the Display window based on resolution */
 	MV_VPPOBJ_OpenDispWindow(0, planeID, &showlogo_win, &showlogo_attr);
 
+	/* Set the Reference window based on Frameinfo */
+	showlogo_win.width  = pVppBuf->m_active_width;
+	showlogo_win.height = pVppBuf->m_active_height;
 	MV_VPPOBJ_SetRefWindow(0, planeID, &showlogo_win);
 
 	flush_dcache_range((uintptr_t)pVppBuf->m_pbuf_start,
@@ -297,7 +301,7 @@ int MV_VPP_push_nullframe(int width, int height, int stride, INT planeID)
 	size = vbuf->m_buf_stride * vbuf->m_active_height;
 	flush_dcache_range((uintptr_t)pbuf, (uintptr_t)(((char *)pbuf) + size));
 
-	ret = MV_VPP_pushframe(vbuf, planeID);
+	ret = MV_VPP_pushframe(vbuf, planeID, width, height);
 	if (ret) {
 		printf("Push frame failed\n");
 		return ret;

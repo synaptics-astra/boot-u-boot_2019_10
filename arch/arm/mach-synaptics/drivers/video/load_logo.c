@@ -33,6 +33,7 @@
 #include "misc_syna.h"
 #include "OSAL_api.h"
 #include "fastboot_syna.h"
+#include "vpp_priv.h"
 
 #ifdef CONFIG_GENX_ENABLE
 #include "genimg.h"
@@ -174,10 +175,17 @@ static fastlogo_info_t* check_validate_logo(int width, int height, UINT8* pHEADE
 			fl_header_info->info[i].offset,
 			fl_header_info->info[i].stride);
 
+#ifdef VPP_SUPPORT_SCALAR
+		if((fl_header_info->info[i].width > 0) &&
+			(fl_header_info->info[i].width <= width) &&
+			(fl_header_info->info[i].height > 0) &&
+			(fl_header_info->info[i].height <= height) )
+				return &fl_header_info->info[i];
+#else
 		if ((fl_header_info->info[i].width == width) &&
-			(fl_header_info->info[i].height == height)) {
-			return &fl_header_info->info[i];
-		}
+			(fl_header_info->info[i].height == height))
+				return &fl_header_info->info[i];
+#endif
 	}
 
 	return NULL;

@@ -69,7 +69,6 @@ INT MV_VPPOBJ_Init(VPP_INIT_PARM *vpp_init_parm)
 
 	vpp_init_parm->uiShmPA = (UINT32)shmHandle;
 	vpp_init_parm->uiShmSize=SHM_SHARE_SZ;
-
 #ifdef VPP_ENABLE_FLUSH_CACHE
 	vpp_init_parm->iHDMIEnable = 1;
 	vpp_init_parm->iVdacEnable = 1;
@@ -419,3 +418,21 @@ INT MV_VPPOBJ_Destroy(INT handle)
 
     return (MV_VPP_OK);
 }
+
+/***************************************************
+ * FUNCTION: Get HDMI Sink Feature Map
+ * PARAMS: handle - VPP object handle
+ *         pSinkFeatureMap - pointer to HDMI sink capabilities structure
+ * RETURN: MV_VPP_OK - succeed
+ *         MV_VPP_ENODEV - no device
+ *         MV_EBADPARAM - invalid parameters
+ *         MV_EUNCONFIG - VPP not configured
+ ***************************************************/
+ INT MV_VPPOBJ_GetHDMISinkFeatureMap(INT handle, VPP_HDMI_SINK_CAPS *pSinkFeatureMap)
+ {
+	 if (!pSinkFeatureMap)
+		 return MV_VPP_EBADPARAM;
+
+	 return VppInvokePassShm_Helper(pSinkFeatureMap, GET_HDMI_SINKCAPS,
+					 sizeof(VPP_HDMI_SINK_CAPS));
+ }

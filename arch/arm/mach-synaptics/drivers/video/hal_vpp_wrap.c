@@ -94,10 +94,10 @@ void wrap_MV_VPP_Enable_Interrupt(struct berlin_fb_priv *priv)
 }
 
 int wrap_MV_VPP_Display_Frame(struct berlin_fb_priv *priv, VBUF_INFO *pVppBuf,
-			      int display)
+			      int display, int width, int height)
 {
 	wrap_MV_VPP_CallFuncAndReturn(vpp_fops.MV_VPP_Display_Frame,
-				      priv, pVppBuf, display);
+				      priv, pVppBuf, display, width, height);
 }
 
 void wrap_MV_VPP_Stop(void)
