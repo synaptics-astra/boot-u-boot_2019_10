@@ -59,16 +59,24 @@ INT MV_VPPOBJ_Init(VPP_INIT_PARM *vpp_init_parm)
 
 	AMP_SHM_HANDLE shmHandle;
 	int result;
+	u64 start, size;
 
 	VppInitialize();
 
-	shmHandle = VPP_ALLOC_ALLIGNED(SHM_SHARE_SZ, PAGE_SIZE);
-	if (!shmHandle) {
-		return MV_VPP_ENOMEM;
+	//Pass the vpp/vpp_rsv region to TA for its exclusive use
+	if (!VPP_GET_RSV_MEM_REGION(&start, &size)) {
+		vpp_init_parm->uiShmPA = (UINT32)start;
+		vpp_init_parm->uiShmSize = SHM_SHARE_SZ;
+	} else {
+		//vpp/vpp_rsv carveout does not exist, Then allocate from other carve-out
+		shmHandle = VPP_ALLOC_ALLIGNED(SHM_SHARE_SZ, PAGE_SIZE);
+		if (!shmHandle) {
+			return MV_VPP_ENOMEM;
+		}
+		vpp_init_parm->uiShmPA = (UINT32)shmHandle;
+		vpp_init_parm->uiShmSize = SHM_SHARE_SZ;
 	}
 
-	vpp_init_parm->uiShmPA = (UINT32)shmHandle;
-	vpp_init_parm->uiShmSize=SHM_SHARE_SZ;
 #ifdef VPP_ENABLE_FLUSH_CACHE
 	vpp_init_parm->iHDMIEnable = 1;
 	vpp_init_parm->iVdacEnable = 1;
