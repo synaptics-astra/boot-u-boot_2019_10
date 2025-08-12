@@ -129,13 +129,14 @@ static bool syna_is_partition_exit(const char *partition_name)
 }
 
 void* syna_emmc_read_from_offset(const char *partition_name, unsigned int offset,
-				 unsigned size, void *buff, int *partnum)
+				 unsigned size, void *buff, FASTLOGO_INFO *fastlogo_display_info)
 {
 	struct blk_desc *dev_desc;
 	disk_partition_t info;
 	lbaint_t start_blk, blk_cnt;
 	int mmc_dev = get_mmc_boot_dev();
 	struct mmc *mmc = find_mmc_device(mmc_dev);
+	int part_type;
 
 	if (!mmc) {
 		printf("invalid mmc device\n");
@@ -148,12 +149,16 @@ void* syna_emmc_read_from_offset(const char *partition_name, unsigned int offset
 		return NULL;
 	}
 
-	blk_dselect_hwpart(dev_desc, get_mmc_part_by_name(mmc_dev, partition_name));
+	part_type = get_mmc_part_by_name(mmc_dev, partition_name);
+	blk_dselect_hwpart(dev_desc, part_type);
 	if (part_get_info_by_name(dev_desc, partition_name, &info) == -1) {
 		printf("cannot find partition: '%s'\n", partition_name);
 		return NULL;
 	}
-	*partnum = f_mmc_get_part_index(mmc_dev, partition_name);
+
+	fastlogo_display_info->hw_partition = part_type;
+	fastlogo_display_info->sw_partition = f_mmc_get_part_index(mmc_dev, partition_name);
+	fastlogo_display_info->devnum = dev_desc->devnum;
 
 	start_blk = info.start + (offset / dev_desc->blksz);
 	blk_cnt = size / dev_desc->blksz + 2;
