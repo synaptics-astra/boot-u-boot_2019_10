@@ -145,12 +145,6 @@
 	i2c-scl-rising-time-ns = <120>;
 	i2c-scl-falling-time-ns = <20>;
 
-	rpi_panel_regulator: rpi_panel_regulator@45 {
-		compatible = "raspberrypi,7inch-touchscreen-panel-regulator";
-		reg = <0x45>;
-		gpio-controller;
-		#gpio-cells = <2>;
-	};
 };
 
 &i2c3 {
