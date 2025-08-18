@@ -36,6 +36,7 @@
 #include "vpp_priv.h"
 #include "OSAL_api.h"
 #include "vpp.h"
+#include "panelcfg.h"
 #include "videomodes.h"
 #include <power/regulator.h>
 #include "video_bridge.h"
@@ -128,13 +129,8 @@ int setup_uboot_fdt_overlay(void)
 	s = env_get("dtbo");
 
 	if (!s) {
-#ifdef CONFIG_DEFAULT_PANEL_DTBO
-		/* no dtbo found, use default overlay!*/
-		s = CONFIG_DEFAULT_PANEL_DTBO;
-#else
-		printf("Please set CONFIG_DEFAULT_PANEL_DTBO properly!\n");
+		/* no dtbo found, exit uboot fdt overlay!*/
 		return -1;
-#endif
 	}
 
 	fdto_addr = malloc(FDTO_SIZE);
@@ -327,13 +323,15 @@ int syna_parse_vpp_dsi_dt(struct udevice *dev)
 				pResCfg->infoparams.resInfo.vsyncwidth +
 				pResCfg->infoparams.resInfo.vbackporch;
 
+	/* Lets default the cmd bufsize to panelcfg.h array*/
+	pResCfg->vppMipiCmd.bufsize = sizeof(panel_commands);
+
 	/* Get the "command" buffer from the DTS */
 	if((prop = fdt_getprop(blob, offset, "command", &cmdsize))) {
 		/* Allocate the panel_commands array based on command array size*/
 		dts_panel_commands = malloc(cmdsize);
 		if(!dts_panel_commands) {
-			printf("dts_panel_commands malloc failure!\n");
-			return -EINVAL;
+			printf("dts_panel_commands malloc failure, using default panel!\n");
 		} else {
 			const uint8_t *bytes = (const uint8_t *)prop;
 
@@ -343,9 +341,6 @@ int syna_parse_vpp_dsi_dt(struct udevice *dev)
 			/* We have the command array from DTS, update cmd bufsize accordingly */
 			pResCfg->vppMipiCmd.bufsize = cmdsize;
 		}
-	} else {
-		printf("Panel command not found in DTS!\n");
-		return -EINVAL;
 	}
 
 	if (!pResCfg->vppMipiCmd.bufsize) {
@@ -367,6 +362,10 @@ int syna_parse_vpp_dsi_dt(struct udevice *dev)
 	if(dts_panel_commands) {
 		/* Use the panel commands available in the DTS */
 		memcpy(pResCfg->vppMipiCmd.pcmd + MIPI_CMD_HEADER_SIZE, dts_panel_commands,
+		       pResCfg->vppMipiCmd.bufsize);
+	} else {
+		/* Use default panel commands from panel_cfg.h*/
+		memcpy(pResCfg->vppMipiCmd.pcmd + MIPI_CMD_HEADER_SIZE, panel_commands,
 		       pResCfg->vppMipiCmd.bufsize);
 	}
 
@@ -755,11 +754,7 @@ static int do_show_logo(cmd_tbl_t *cmdtp, int flag, int argc,
 	int ret;
 
 	/* Invoke the DTB overlay before video device probed */
-	if ((ret = setup_uboot_fdt_overlay()) < 0) {
-		/* Exit if overlay not successful! */
-		printf("FDT overlay failed, cant display logo!\n");
-		return ret;
-	}
+	setup_uboot_fdt_overlay();
 
 	if (uclass_first_device_err(UCLASS_VIDEO, &dev)) {
 		printf("Video device not found\n");
