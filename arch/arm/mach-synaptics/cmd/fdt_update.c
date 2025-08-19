@@ -69,7 +69,7 @@ extern u32 get_fastlogo_status(void);
 
 static void setup_fastlogo_param(char *bootargs)
 {
-	char tmp_buf[30];
+	char tmp_buf[64];
 	u32 fl_status = get_fastlogo_status();
 
 	if (fl_status) {
