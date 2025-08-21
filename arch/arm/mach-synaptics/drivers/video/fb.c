@@ -79,6 +79,8 @@
 #define DISP1_BPP_CONFIG_KEY	"DISP1_BPP="
 #define DISP1_COLORFORMAT_CONFIG_KEY	"DISP1_COLORFORMAT="
 
+#define DEFAULT_PANEL_DTBO_PATH "/boot"
+
 /* Configuration variable structure for table-driven parsing */
 typedef struct {
 	int *var_ptr;
@@ -121,7 +123,7 @@ int setup_uboot_fdt_overlay(void)
 {
 	void *fdto_addr;
 	char cmd[512];
-	char *s;
+	char *s, *path = DEFAULT_PANEL_DTBO_PATH;
 	int part_index, ret=1;
 	const void *blob = gd->fdt_blob;
 	void *new_fdt = (void *) BASE_DTB_WORKING_MEMORY;
@@ -141,8 +143,14 @@ int setup_uboot_fdt_overlay(void)
 	else
 		part_index = f_mmc_get_part_index(get_mmc_active_dev(), ROOTFS_B);
 
+	/* Use the panel DTBO path from defconfig if defined and available */
+#ifdef CONFIG_PANEL_DTBO_PATH
+	if (CONFIG_PANEL_DTBO_PATH[0] != '\0')
+		path = CONFIG_PANEL_DTBO_PATH;
+#endif
+
 	if(s) {
-		sprintf(cmd, "ext4load mmc %x:%x %p /boot/%s", get_mmc_active_dev(), part_index, fdto_addr, s);
+		sprintf(cmd, "ext4load mmc %x:%x %p %s/%s", get_mmc_active_dev(), part_index, fdto_addr, path, s);
 		ret = run_command(cmd, 0);
 	}
 
@@ -153,7 +161,7 @@ int setup_uboot_fdt_overlay(void)
 #ifdef CONFIG_DEFAULT_PANEL_DTBO
 		if(CONFIG_DEFAULT_PANEL_DTBO[0] != '\0') {
 			s = CONFIG_DEFAULT_PANEL_DTBO;
-			sprintf(cmd, "ext4load mmc %x:%x %p /boot/%s", get_mmc_active_dev(), part_index, fdto_addr, s);
+			sprintf(cmd, "ext4load mmc %x:%x %p %s/%s", get_mmc_active_dev(), part_index, fdto_addr, path, s);
 			ret = run_command(cmd, 0);
 		}
 #endif

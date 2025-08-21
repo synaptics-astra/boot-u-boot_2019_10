@@ -29,3 +29,9 @@ config DEFAULT_PANEL_DTBO
 	depends on VIDEO_SYNA
 	help
 		Configures the default panel dtbo to be applied.
+
+config PANEL_DTBO_PATH
+	string "Rootfs path to dtbo file"
+	depends on VIDEO_SYNA
+	help
+		Configures the rootfs path to find panel dtbo.
