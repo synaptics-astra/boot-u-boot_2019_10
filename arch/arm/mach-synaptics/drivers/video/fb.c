@@ -86,6 +86,7 @@ typedef struct {
 	int *var_ptr;
 	char *var_name;
 	char var_desc[64];
+	long val, min_val, max_val;
 } cfg_vars_type;
 
 DECLARE_GLOBAL_DATA_PTR;
@@ -544,7 +545,7 @@ struct driver *find_compat_driver(const char *target_compat)
  *
  * Returns: 0 on success, -1 if key not found, other negative values on error
  */
-static int parse_cfg_int(char *buf, char *key, long *val)
+static int parse_cfg_int(char *buf, char *key, long *val, long min_val, long max_val)
 {
 	char *p;
 
@@ -560,6 +561,11 @@ static int parse_cfg_int(char *buf, char *key, long *val)
 	}
 
 	*val = simple_strtol(p + strlen(key), NULL, 10);
+	if (*val < min_val || *val >= max_val) {
+		printf("Invalid value for %s: %ld (min=%ld, max=%ld)\n", key,
+				*val, min_val, max_val);
+		return -EINVAL;
+	}
 	return 0;
 }
 
@@ -849,15 +855,21 @@ int read_boot_file(struct berlin_fb_priv *priv)
 	char cmd[32]; /* Increased buffer size for safety */
 	loff_t actread;
 	char *p;
-	long val;
 	int ret;
 	int part_index;
 	/* Configuration variables table */
 	cfg_vars_type cfg_vars[] = {
-		{&priv->vpp_config_param.disp1_res_id, RES_CONFIG_KEY, "Resolution"},
-		{&priv->vpp_config_param.display_mode, DISPLAY_MODE_CONFIG_KEY, "Display mode"},
-		{&priv->vpp_config_param.disp1_bpp, DISP1_BPP_CONFIG_KEY, "BIT_DEPTH"},
-		{&priv->vpp_config_param.disp1_outformat, DISP1_COLORFORMAT_CONFIG_KEY, "COLORFORMAT"},
+		{&priv->vpp_config_param.display_mode, DISPLAY_MODE_CONFIG_KEY,
+			"Display Mode", 0, VOUT_DISP_SINGLE_MODE_PRI,
+			VOUT_DISP_MODE_MAX},
+		{&priv->vpp_config_param.disp1_res_id, RES_CONFIG_KEY,
+			"Resolution", 0, RES_720P30, MAX_NUM_RESS},
+		{&priv->vpp_config_param.disp1_bpp, DISP1_BPP_CONFIG_KEY,
+			"BIT_DEPTH", 0, FIRST_OUTPUT_BIT_DEPTH,
+			MAX_NUM_OUTPUT_BIT_DEPTHS},
+		{&priv->vpp_config_param.disp1_outformat, DISP1_COLORFORMAT_CONFIG_KEY,
+			"COLORFORMAT", 0, FIRST_OUTPUT_COLOR_FMT,
+			MAX_NUM_OUTPUT_COLOR_FMTS},
 	};
 	int cfg_count = sizeof(cfg_vars) / sizeof(cfg_vars[0]);
 	int i;
@@ -906,12 +918,30 @@ int read_boot_file(struct berlin_fb_priv *priv)
 
 	buf[actread] = '\0';
 
+	/* If mode is not same, dont update the format from linux*/
+	if (!parse_cfg_int(buf, cfg_vars[0].var_name,
+			&cfg_vars[0].val, cfg_vars[0].min_val,
+			cfg_vars[0].max_val)) {
+		if (priv->vpp_config_param.display_mode != cfg_vars[0].val)
+			return CMD_RET_SUCCESS;
+	}
+	else {
+		return CMD_RET_FAILURE;
+	}
+
 	/* Parse all configuration parameters using table-driven approach */
-	for (i = 0; i < cfg_count; i++) {
-		if (!parse_cfg_int(buf, cfg_vars[i].var_name, &val)) {
-			*(cfg_vars[i].var_ptr) = val;
-			debug("VPP boot config: %s set to %d \n", cfg_vars[i].var_desc, *(cfg_vars[i].var_ptr));
-		}
+	for (i = 1; i < cfg_count; i++) {
+		if (parse_cfg_int(buf, cfg_vars[i].var_name,
+				&cfg_vars[i].val, cfg_vars[i].min_val,
+				cfg_vars[i].max_val))
+			return CMD_RET_FAILURE;
+	}
+
+	/* Copy and use the value from file */
+	for (i = 0; i < cfg_count; i++)
+	{
+		*(cfg_vars[i].var_ptr) = cfg_vars[i].val;
+		debug("VPP boot config: %s set to %d \n", cfg_vars[i].var_desc, cfg_vars[i].val);
 	}
 
 	return CMD_RET_SUCCESS;
