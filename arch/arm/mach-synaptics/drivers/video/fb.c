@@ -80,6 +80,7 @@
 #define DISP1_COLORFORMAT_CONFIG_KEY	"DISP1_COLORFORMAT="
 
 #define DEFAULT_PANEL_DTBO_PATH "/boot"
+#define MAX_VALID_PANEL_DTBO_FNAME 2
 
 /* Configuration variable structure for table-driven parsing */
 typedef struct {
@@ -128,6 +129,9 @@ int setup_uboot_fdt_overlay(void)
 	int part_index, ret=1;
 	const void *blob = gd->fdt_blob;
 	void *new_fdt = (void *) BASE_DTB_WORKING_MEMORY;
+	int i;
+	char valid_panel_dtbo_fname[MAX_VALID_PANEL_DTBO_FNAME][64] =
+				{"panel", "bridge"};
 
 	/* Check if "dtbo" uboot env available */
 	s = env_get("dtbo");
@@ -150,9 +154,21 @@ int setup_uboot_fdt_overlay(void)
 		path = CONFIG_PANEL_DTBO_PATH;
 #endif
 
-	if(s) {
-		sprintf(cmd, "ext4load mmc %x:%x %p %s/%s", get_mmc_active_dev(), part_index, fdto_addr, path, s);
-		ret = run_command(cmd, 0);
+	if (s) {
+		//Check if s contains a panel dtbo
+		for (i = 0; i < MAX_VALID_PANEL_DTBO_FNAME; i++) {
+			if (strstr(s, valid_panel_dtbo_fname[i])) {
+				break;
+			}
+		}
+		if (i < MAX_VALID_PANEL_DTBO_FNAME) {
+			sprintf(cmd, "ext4load mmc %x:%x %p %s/%s", get_mmc_active_dev(), part_index, fdto_addr, path, s);
+			ret = run_command(cmd, 0);
+		} else {
+			//Invalid filename - return failure
+			printf("Invalid DTBO filename - %s!\n", s);
+			ret = 1;
+		}
 	}
 
 	/* ret is initialized to 1 - this will handle case if "s" is empty
